@@ -4,11 +4,13 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-11-26 (macOS local, rama `perf/observe-despues` sobre `main` en `da39e5c`)
+- **Fecha del último gate completo:** 2026-12-07 (macOS local, rama `fix/estilo-a2` sobre `main` en `460991d`; 2 904 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
-- **Último release publicado:** v0.13.4 (2026-11-26, Latest): respuesta local en 3,9 s de mediana (#387).
+- **Último release publicado:** v0.13.5 (2026-11-26, Latest): el aviso de versión nueva abre
+  Ajustes → System (#388). **v0.13.6 en preparación** (#390): la persona habla a nivel A2
+  (batería promptfoo A2 6/10 → 10/10; 65/65 respuestas de Gemma local cumplen el verificador A2).
 - **v0.13.2 (2026-11-26, publicada):** primer release con el feed de
   electron-updater (#378; hasta v0.13.1 nunca se publicó), instalador de Windows sin espacios
   (#382) y escena de otro nivel con aviso (#376). Prueba de punta a punta con la 0.13.1

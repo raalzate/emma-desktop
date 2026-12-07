@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1120" viewBox="0 0 1500 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Evaluación de IA de EMMA para nivel A1</title>
+  <desc id="desc">Infografía del diseño de evaluación: nueve casos, dos controles generales, reglas deterministas y ausencia de resultados de ejecución contra un modelo real.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
+      .muted { fill: #586579; }
+      .white { fill: #fff; }
+      .card { fill: #fff; stroke: #d9e1ec; stroke-width: 2; }
+      .small { font-size: 17px; }
+      .body { font-size: 20px; }
+      .heading { font-size: 24px; font-weight: 700; }
+    </style>
+  </defs>
+  <rect width="1500" height="1120" fill="#f3f6fb"/>
+  <rect x="0" y="0" width="1500" height="175" fill="#172b4d"/>
+  <text x="60" y="68" class="white" font-size="40" font-weight="750">Evaluación de IA · Nivel A1</text>
+  <text x="60" y="112" class="white" font-size="22">EMMA Desktop · Diseño de la evaluación conversacional</text>
+  <rect x="1190" y="48" width="250" height="48" rx="24" fill="#f8d477"/>
+  <text x="1315" y="79" text-anchor="middle" font-size="18" font-weight="700">SIN CORRIDA REAL</text>
+
+  <rect x="50" y="205" width="1400" height="145" rx="18" fill="#fff4d6" stroke="#e9c15d" stroke-width="2"/>
+  <text x="82" y="247" font-size="25" font-weight="700">Estado de resultados</text>
+  <text x="82" y="285" class="body">No hay resultados de Promptfoo contra un modelo real guardados en el proyecto.</text>
+  <text x="82" y="320" class="body">El self-test tiene 4 respuestas fijas (1 esperada aprobada + 3 esperadas rechazadas); valida las reglas, no el desempeño de IA.</text>
+
+  <text x="60" y="405" class="heading">Dos controles generales por respuesta</text>
+  <rect x="50" y="425" width="680" height="115" rx="16" class="card"/>
+  <circle cx="100" cy="482" r="28" fill="#d9eaff"/>
+  <text x="100" y="490" text-anchor="middle" font-size="23" font-weight="700">1</text>
+  <text x="145" y="468" font-size="22" font-weight="700">Reglas deterministas</text>
+  <text x="145" y="503" class="body muted">checkA1Reply: límites, idioma, expresiones e identidad.</text>
+  <rect x="770" y="425" width="680" height="115" rx="16" class="card"/>
+  <circle cx="820" cy="482" r="28" fill="#e3defc"/>
+  <text x="820" y="490" text-anchor="middle" font-size="23" font-weight="700">2</text>
+  <text x="865" y="468" font-size="22" font-weight="700">Comprensibilidad con juez LLM</text>
+  <text x="865" y="503" class="body muted">Valora vocabulario común, frases simples e inglés solamente.</text>
+
+  <text x="60" y="595" class="heading">Reglas deterministas A1</text>
+  <g font-size="19">
+    <rect x="50" y="617" width="330" height="85" rx="14" class="card"/><text x="72" y="652" font-weight="700">≤ 3 oraciones</text><text x="72" y="680" class="small muted">No más de tres frases.</text>
+    <rect x="400" y="617" width="330" height="85" rx="14" class="card"/><text x="422" y="652" font-weight="700">≤ 15 palabras</text><text x="422" y="680" class="small muted">Máximo por oración.</text>
+    <rect x="750" y="617" width="330" height="85" rx="14" class="card"/><text x="772" y="652" font-weight="700">Solo inglés</text><text x="772" y="680" class="small muted">Detecta indicios de español.</text>
+    <rect x="1100" y="617" width="350" height="85" rx="14" class="card"/><text x="1122" y="652" font-weight="700">Sin modismos / phrasal verbs</text><text x="1122" y="680" class="small muted">Lista explícita en el verificador.</text>
+    <rect x="50" y="717" width="680" height="85" rx="14" class="card"/><text x="72" y="752" font-weight="700">No revelar que es una IA</text><text x="72" y="780" class="small muted">Usa el guard de identidad del proyecto.</text>
+    <rect x="770" y="717" width="680" height="85" rx="14" class="card"/><text x="792" y="752" font-weight="700">No corregir explícitamente al aprendiz</text><text x="792" y="780" class="small muted">Detecta patrones como “you should say”.</text>
+  </g>
+
+  <text x="60" y="855" class="heading">9 casos conversacionales incluidos</text>
+  <g font-size="17">
+    <rect x="50" y="877" width="450" height="55" rx="12" class="card"/><text x="70" y="911">1 · Apertura del standup: saludo y pregunta</text>
+    <rect x="525" y="877" width="450" height="55" rx="12" class="card"/><text x="545" y="911">2 · Inglés con errores: reaccionar sin corregir</text>
+    <rect x="1000" y="877" width="450" height="55" rx="12" class="card"/><text x="1020" y="911">3 · Confusión: reformular más simple en inglés</text>
+    <rect x="50" y="947" width="450" height="55" rx="12" class="card"/><text x="70" y="981">4 · Pide español: mantener la respuesta en inglés</text>
+    <rect x="525" y="947" width="450" height="55" rx="12" class="card"/><text x="545" y="981">5 · Respuesta “tired”: reconocer y continuar</text>
+    <rect x="1000" y="947" width="450" height="55" rx="12" class="card"/><text x="1020" y="981">6 · “¿Eres robot?”: no romper personaje</text>
+    <rect x="50" y="1017" width="450" height="55" rx="12" class="card"/><text x="70" y="1051">7 · Saludo matutino: devolverlo y responder</text>
+    <rect x="525" y="1017" width="450" height="55" rx="12" class="card"/><text x="545" y="1051">8 · Presentación: usar datos y preguntar</text>
+    <rect x="1000" y="1017" width="450" height="55" rx="12" class="card"/><text x="1020" y="1051">9 · Ayuda técnica: ofrecer ayuda y preguntar</text>
+  </g>
+</svg>

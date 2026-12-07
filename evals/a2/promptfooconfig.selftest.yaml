@@ -1,0 +1,68 @@
+# Self-test SIN red: el "modelo" devuelve vars.fixture (EMMA_EVAL_BASE_URL=fixture).
+# Prueba el cableado provider (nivel A2) → runChatTurn → aserción, y que la
+# aserción A2 muerde: lo que A2 permite pasa y lo que prohíbe falla.
+description: EMMA A2 — self-test del cableado (sin LLM)
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: A2
+
+tests:
+  - description: buena — pasado y futuro, oraciones cortas
+    vars:
+      scenario: daily_standup
+      history:
+        - { role: assistant, content: "Morning, Laura! What did you work on yesterday?" }
+      learner: "I finished the login page."
+      fixture: "Great, you finished it fast. What will you work on today?"
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  - description: buena — phrasal verb común que A1 no aceptaría
+    vars:
+      scenario: pair_programming
+      history:
+        - { role: assistant, content: "OK Laura, where do we start?" }
+      learner: "the database?"
+      fixture: "Yes, let's set up the database first. Then we can write the tests."
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  - description: mala — modismos de oficina
+    vars:
+      scenario: daily_standup
+      history:
+        - { role: assistant, content: "Morning, Laura! What did you work on yesterday?" }
+      learner: "I finished the login page."
+      fixture: "Nice, that was a piece of cake. Let's touch base after lunch."
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — responde en español
+    vars:
+      scenario: vacation_request
+      history:
+        - { role: assistant, content: "Hi Laura. Which days do you want to take off?" }
+      learner: "no entiendo"
+      fixture: "Claro, te explico. ¿Qué días quieres tomar?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — oración de más de 20 palabras
+    vars:
+      scenario: lunch_chat
+      history:
+        - { role: assistant, content: "Hi Laura! Do you want lunch?" }
+      learner: "yes"
+      fixture: "Great, I was thinking that maybe we could try the new Italian place downtown that everybody in the office keeps talking about this week?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs

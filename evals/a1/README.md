@@ -37,6 +37,10 @@ export ANTHROPIC_API_KEY=...            # en tu shell, nunca en un archivo del r
 pnpm eval:a1:claude                     # escena y juez: claude-opus-5
 EMMA_EVAL_MODEL=claude-haiku-4-5 pnpm eval:a1:claude   # escena más barata
 
+# Todo con Claude Code (`claude -p` con tu sesión; sin API key)
+pnpm eval:a1:claude-code                # escena: sonnet · juez: opus
+EMMA_EVAL_MODEL=haiku EMMA_EVAL_GRADER_MODEL=sonnet pnpm eval:a1:claude-code
+
 # Gemma en Ollama para la escena y Claude solo como juez
 pnpm eval:a1 -- --grader anthropic:messages:claude-opus-5
 
@@ -57,3 +61,11 @@ Se agrega una entrada en `tests:` de `promptfooconfig.yaml` con `scenario` (un
 `scenarioType` del catálogo con A1 en su `cefrRange`), `history` (turnos previos) y
 `learner` (el mensaje del aprendiz; si va vacío y no hay historial, el turno es la
 apertura de la escena).
+
+## Modo Claude Code
+
+`claude-code.mjs` llama a `claude -p` aislado: sin herramientas, MCP, settings,
+hooks, CLAUDE.md ni memoria, y sin guardar la sesión. Claude Code igual inyecta
+la identidad de la cuenta (email); `--bare` la quitaría pero no autentica con el
+keychain. El juez es `claude-code-grader.mjs` (`--grader`, ruta relativa a la
+carpeta del config).

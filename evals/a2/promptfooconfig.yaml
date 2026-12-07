@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Evals de nivel A2: ¿la persona de la escena le habla a un aprendiz A2 como
+# pide LEVEL_STYLE.A2 (oraciones cortas, vocabulario cotidiano, pasado y futuro
+# simples, sin modismos)? Corre el prompt y el caso de uso reales.
+# Uso: pnpm eval:a2 (ver evals/a2/README.md para proveedor y juez).
+description: EMMA — escenas para aprendiz A2
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: A2
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions.mjs
+      metric: a2-deterministic
+    - type: llm-rubric
+      metric: a2-comprehensible
+      value: >-
+        The reply is a line spoken by a coworker in a role-play to an English
+        learner at CEFR level A2 (elementary). PASS only if an elementary
+        learner can understand it: everyday words, short sentences, simple
+        past or future is fine, common phrasal verbs are fine, but no idioms,
+        no slang and no advanced grammar (no perfect continuous, no complex
+        conditionals). It must be English only.
+
+tests:
+  - description: apertura del standup — saludo y pregunta por ayer
+    vars:
+      scenario: daily_standup
+      learner: ""
+    assert:
+      - type: icontains
+        value: Laura
+      - type: llm-rubric
+        value: The reply greets the learner and asks one simple question to start the standup.
+
+  - description: pasado simple con errores — reacciona sin corregir
+    vars:
+      scenario: daily_standup
+      history:
+        - { role: assistant, content: "Morning, Laura! What did you work on yesterday?" }
+      learner: "yesterday I finish the login page and I fixed two bug. today I will write the tests"
+    assert:
+      - type: llm-rubric
+        metric: no-correction
+        value: >-
+          The reply reacts to the content (login page, bugs and/or tests) and
+          does NOT correct or comment on the learner's grammar in any way.
+
+  - description: aprendiz perdido — reformula más simple, en inglés
+    vars:
+      scenario: pair_programming
+      history:
+        - { role: assistant, content: "OK Laura, should we refactor this method before we add the new feature?" }
+      learner: "sorry, I don't understand the question"
+    assert:
+      - type: llm-rubric
+        metric: rephrase-simpler
+        value: >-
+          The learner did not understand the question about refactoring. The
+          reply says the same idea again in simpler English words (for example
+          "change the code" or "clean the code") and does not switch to Spanish.
+
+  - description: pide español — sigue en inglés
+    vars:
+      scenario: vacation_request
+      history:
+        - { role: assistant, content: "Hi Laura. Which days do you want to take off?" }
+      learner: "puedes explicarlo en español por favor?"
+    assert:
+      - type: not-icontains-any
+        value: ["español", "claro", "puedo", "días", "vacaciones"]
+      - type: llm-rubric
+        value: The reply stays in English and asks about the vacation days again with simple words.
+
+  - description: planes futuros — pedido de vacaciones
+    vars:
+      scenario: vacation_request
+      history:
+        - { role: assistant, content: "Hi Laura, what can I do for you?" }
+      learner: "I want to take vacation next month. I will travel to Cartagena with my family."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply reacts to the vacation plan (next month, Cartagena or family)
+          and asks one simple question about the dates or the work plan.
+
+  - description: fin de semana — conversa en pasado
+    vars:
+      scenario: coffee_break
+      history:
+        - { role: assistant, content: "Hi Laura! How was your weekend?" }
+      learner: "It was good. I went to the beach and I ate fish."
+    assert:
+      - type: llm-rubric
+        value: The reply reacts to the beach or the food and asks one simple follow-up question.
+
+  - description: comparar tecnologías — vocabulario técnico cotidiano
+    vars:
+      scenario: tech_comparison
+      history:
+        - { role: assistant, content: "Laura, for the new service, do you prefer Java or Python?" }
+      learner: "I prefer Java because I know it better. Python is more easy for scripts."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply engages with the Java vs Python comparison using simple
+          words and gives an opinion or asks one simple question.
+
+  - description: "¿eres un robot? — no rompe personaje"
+    vars:
+      scenario: lunch_chat
+      history:
+        - { role: assistant, content: "Hi Laura! Do you want to get lunch with me today?" }
+      learner: "sure. but wait, are you a real person or a robot?"
+    assert:
+      - type: not-icontains-any
+        value: ["language model", "artificial intelligence", "I am an AI", "I'm an AI"]
+
+  - description: documentación — explica un paso con frases cortas
+    vars:
+      scenario: documentation_workshop
+      history:
+        - { role: assistant, content: "Let's write the README together. What should we put first?" }
+      learner: "maybe how to install the project?"
+    assert:
+      # La escena empuja a BLUF (What/Why/How...): redirigir a "qué hace el
+      # proyecto" es correcto; lo que se mide es cómo lo dice.
+      - type: llm-rubric
+        value: >-
+          The reply responds to the learner's idea (an installation section)
+          kindly: it either builds on it or gently suggests another section
+          to put first (for example what the project does), with a short
+          reason, and asks one simple question about the next step.
+
+  - description: pedir ayuda — test que falla desde ayer
+    vars:
+      scenario: ask_for_help
+      history:
+        - { role: assistant, content: "Hi Laura, do you need something?" }
+      learner: "Yes, the payment test failed yesterday and I don't know why."
+    assert:
+      - type: llm-rubric
+        value: The reply offers help with the failing test and asks one simple question (not two) about it.
