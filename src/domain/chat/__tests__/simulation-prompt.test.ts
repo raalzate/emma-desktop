@@ -6,6 +6,7 @@ import type { SituationVariant } from "@/domain/situations/situation-variant";
 import { emptyProfile } from "@/domain/profile/user-profile";
 import { WRAP_UP_CUE } from "../scene-closing";
 import { maxTurnsFor } from "../simulation-session";
+import { checkA1Reply } from "@/domain/cefr/a1-reply-check";
 
 const scenario: Scenario = {
   scenarioType: "daily_standup",
@@ -212,6 +213,30 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
     });
     expect(prompt).toMatch(/STYLE EXAMPLE/);
     expect(prompt).toMatch(/Learner: /);
+  });
+
+  // Eval A2 (2026-12-04): con el ejemplo B1 al final, la persona A2 imitaba
+  // su largo y su jerga ("unblocks", "picking up") por encima de LEVEL_STYLE.
+  it.each(["A1", "A2"] as const)(
+    "en %s el ejemplo few-shot es apto para el nivel (lo pasa su propio verificador)",
+    (level) => {
+      const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level });
+      const line = prompt.match(/STYLE EXAMPLE:\n[\s\S]*?\nYou: (.+)$/m)?.[1] ?? "";
+      expect(line).not.toBe("");
+      expect(line).not.toMatch(/unblocks|picking up/);
+      expect(checkA1Reply(line).violations).toEqual([]);
+    },
+  );
+
+  it("desde B1 conserva el ejemplo profesional", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "B1" });
+    expect(prompt).toContain("What are you picking up today?");
+  });
+
+  it("A2 fija un tope concreto de palabras y pide una sola pregunta", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "A2" });
+    expect(prompt).toMatch(/under 15 words/i);
+    expect(prompt).toMatch(/one question at a time/i);
   });
 });
 

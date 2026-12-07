@@ -1,7 +1,8 @@
 /**
- * Provider de promptfoo: un turno de escena de EMMA para un aprendiz A1.
+ * Provider de promptfoo: un turno de escena de EMMA para un aprendiz de nivel
+ * básico (A1 por defecto; `config.level: A2` lo usa la suite de `evals/a2/`).
  *
- * Arma el system con `buildSimulationPrompt` (nivel A1) y corre el caso de uso
+ * Arma el system con `buildSimulationPrompt` (nivel del aprendiz) y corre el caso de uso
  * real `runChatTurn` — limpieza, guardias y reintentos incluidos — con un
  * `LlmGenerate` inyectado que habla con cualquier endpoint compatible con la
  * API de chat de OpenAI (Ollama, OpenAI, Gemini, LM Studio).
@@ -12,15 +13,20 @@
  *   EMMA_EVAL_API_KEY   (opcional; Ollama no la pide)
  * Con EMMA_EVAL_BASE_URL=anthropic usa Claude con el SDK oficial (lee
  * ANTHROPIC_API_KEY; modelo por defecto claude-opus-5).
+ * Con EMMA_EVAL_BASE_URL=claude-code usa `claude -p` con la sesión de Claude
+ * Code del usuario, sin API key (modelo por defecto sonnet; ver claude-code.mjs).
  * Con EMMA_EVAL_BASE_URL=fixture el "modelo" devuelve `vars.fixture`: sirve
  * para probar el cableado y las aserciones sin red.
  */
 
 import Anthropic from "@anthropic-ai/sdk";
 
+import { claudeCode } from "./claude-code.mjs";
+
 import {
   buildSimulationPrompt,
   checkA1Reply,
+  checkA2Reply,
   DEFAULT_CHAT_SETTINGS,
   emptyProfile,
   getScenario,
@@ -28,12 +34,14 @@ import {
   runChatTurn,
 } from "./.build/emma-lib.mjs";
 
-const LEVEL = "A1";
+const CHECKS = { A1: checkA1Reply, A2: checkA2Reply };
 const LEARNER = { name: "Laura", role: "Junior developer", techStack: "Java, Spring" };
+
+const DEFAULT_MODELS = { anthropic: "claude-opus-5", "claude-code": "sonnet" };
 
 function config() {
   const baseUrl = process.env.EMMA_EVAL_BASE_URL ?? "http://localhost:11434/v1";
-  const defaultModel = baseUrl === "anthropic" ? "claude-opus-5" : "gemma3n:e4b";
+  const defaultModel = DEFAULT_MODELS[baseUrl] ?? "gemma3n:e4b";
   return {
     baseUrl,
     model: process.env.EMMA_EVAL_MODEL ?? defaultModel,
@@ -41,8 +49,8 @@ function config() {
   };
 }
 
-function learnerProfile() {
-  return { ...emptyProfile("eval"), ...LEARNER, englishLevel: LEVEL, onboardingState: "completed" };
+function learnerProfile(level) {
+  return { ...emptyProfile("eval"), ...LEARNER, englishLevel: level, onboardingState: "completed" };
 }
 
 /** Adaptador del puerto LlmGenerate sobre /chat/completions. */
@@ -96,6 +104,7 @@ function anthropicLlm({ model }) {
 function llmFor(cfg, vars) {
   if (cfg.baseUrl === "fixture") return fixtureLlm(vars);
   if (cfg.baseUrl === "anthropic") return anthropicLlm(cfg);
+  if (cfg.baseUrl === "claude-code") return ({ prompt, system }) => claudeCode({ model: cfg.model, system, prompt });
   return httpLlm(cfg);
 }
 
@@ -103,10 +112,17 @@ function fixtureLlm(vars) {
   return async () => String(vars.fixture ?? "");
 }
 
-export default class EmmaA1Provider {
+export default class EmmaLevelProvider {
+  constructor(options) {
+    const level = String(options?.config?.level ?? "A1");
+    if (!CHECKS[level]) throw new Error(`nivel sin verificador: ${level} (válidos: A1, A2)`);
+    this.level = level;
+  }
+
   id() {
     const { baseUrl, model } = config();
-    return baseUrl === "fixture" ? "emma-a1:fixture" : `emma-a1:${model}`;
+    const tag = `emma-${this.level.toLowerCase()}`;
+    return baseUrl === "fixture" ? `${tag}:fixture` : `${tag}:${model}`;
   }
 
   async callApi(prompt, context) {
@@ -118,15 +134,15 @@ export default class EmmaA1Provider {
     const system = buildSimulationPrompt({
       scenario,
       settings: DEFAULT_CHAT_SETTINGS,
-      profile: learnerProfile(),
-      level: LEVEL,
+      profile: learnerProfile(this.level),
+      level: this.level,
     });
     const history = Array.isArray(vars.history) ? vars.history : [];
     // Sin historial el turno es la apertura: el aprendiz no habla, la escena arranca.
     const userMessage = history.length === 0 && !prompt.trim() ? kickoffCue(LEARNER.name) : prompt;
     try {
       const output = await runChatTurn({ llm, system, history, userMessage });
-      return { output, metadata: { a1: checkA1Reply(output) } };
+      return { output, metadata: { style: CHECKS[this.level](output) } };
     } catch (err) {
       return { error: String(err?.message ?? err) };
     }

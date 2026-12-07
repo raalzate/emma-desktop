@@ -51,6 +51,21 @@ export const STYLE_EXAMPLE =
   "Learner: I finished the login API yesterday.\n" +
   "You: Nice, that unblocks the mobile team. What are you picking up today?";
 
+/**
+ * Ejemplo para A1–A2: el few-shot va al final y el modelo imita su largo y su
+ * jerga por encima de LEVEL_STYLE (eval A2, 2026-12-04), así que el de B1+ no
+ * sirve para principiantes.
+ */
+export const BASIC_STYLE_EXAMPLE =
+  "STYLE EXAMPLE:\n" +
+  "Learner: I finished the login API yesterday.\n" +
+  "You: Great work! Now the mobile team can use it. What will you do today?";
+
+/** Ejemplo few-shot según el nivel: básico en A1–A2, profesional desde B1. */
+export function styleExampleFor(level: CefrLevel): string {
+  return level === "A1" || level === "A2" ? BASIC_STYLE_EXAMPLE : STYLE_EXAMPLE;
+}
+
 /** Estilo de habla por nivel CEFR — se concatena a la instrucción de complejidad. */
 export const LEVEL_STYLE: Record<CefrLevel, string> = {
   A1:
@@ -58,8 +73,9 @@ export const LEVEL_STYLE: Record<CefrLevel, string> = {
     "No idioms or phrasal verbs. If they seem lost, rephrase more simply — " +
     "never switch to Spanish.",
   A2:
-    "Short sentences and everyday vocabulary; simple past and future are fine. " +
-    "Avoid idioms; prefer literal wording.",
+    "Short sentences, each under 15 words, with everyday vocabulary; simple past " +
+    "and future are fine. No idioms or slang ('fair point', 'solid day'); prefer " +
+    "literal wording. One question at a time.",
   B1:
     "Everyday professional vocabulary with varied tenses; an occasional common " +
     "phrasal verb or idiom is fine without explaining it.",

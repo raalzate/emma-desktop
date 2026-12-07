@@ -24,7 +24,7 @@ import {
   LEARNER_MISSION_INTRO,
   LEVEL_STYLE,
   SCENE_FACTS,
-  STYLE_EXAMPLE,
+  styleExampleFor,
   YOUR_PART_TEMPLATE,
 } from "./simulation-prompt-text";
 
@@ -148,6 +148,6 @@ export function buildSimulationPrompt(args: BuildSimulationPromptArgs): string {
   // 4. Reglas + ejemplo AL FINAL: el modelo pequeño pesa más lo último que lee.
   parts.push(EMMA_BASE);
   parts.push(META_GUARD);
-  parts.push(STYLE_EXAMPLE);
+  parts.push(styleExampleFor(level));
   return parts.join("\n\n");
 }
