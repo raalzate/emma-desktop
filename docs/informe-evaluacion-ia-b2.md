@@ -282,8 +282,49 @@ turno falla dos veces y cae en la frase de recuperación en 14 de 210 turnos (7 
 A2 3, B1 1, B2 5, C1 4. La meta es 0. El validador del agente (re-pregunta o deriva de hora)
 pidió reintento 24 veces en esos 210 turnos (A1 2, A2 3, B1 6, B2 6, C1 7): más de la mitad de
 esos reintentos tampoco pasó. Es anterior a este cambio (el banco de
-B2 de la mañana ya tenía 5) y es conducta del agente de escena, no del prompt de estilo. Queda
-abierto.
+B2 de la mañana ya tenía 5) y es conducta del agente de escena, no del prompt de estilo.
+
+#### Causa y arreglo (#406)
+
+No se sabía qué tumbaba las respuestas: el validador sólo decía sí o no. Ahora el turno avisa
+el motivo de cada rechazo y el banco lo cuenta («Rechazos por motivo»). Una corrida de
+diagnóstico (B2 y C1, 85 turnos) dio 19 rechazos, **todos del veto de re-pregunta**, ninguno
+de los otros guardias. Y las respuestas vetadas, en esa corrida y en la siguiente, eran correctas:
+
+| El aprendiz dijo | La persona respondió (vetada) | Por qué se vetaba |
+|---|---|---|
+| «When is your talk?» | «My talk is on Thursday morning… Are you staying for the demo on Friday?» | «talk» está en la lista del tema «charlas», ya cubierto |
+| «I added unit tests for the new validation rules.» | «…What edge cases are those validation rules designed to catch?» | «tests» está en la lista del tema «pruebas», ya cubierto |
+| «The contract.» | «So you're on the API contract today, which is exactly what we need…» | «what» contaba como pregunta y «today» como tema cubierto |
+
+El veto buscaba palabras del tema en toda la respuesta. Cambios:
+
+1. **Sólo cuentan las oraciones que piden algo.** Una palabra del tema en una afirmación ya
+   no veta, y un «what» suelto dentro de una afirmación no es una pregunta.
+2. **Seguir lo que el aprendiz acaba de decir no es re-preguntar:** si la pregunta retoma dos
+   palabras de contenido de su mensaje, pasa.
+3. **Citar la hora que dijo el aprendiz no es inventar una** («not 2 PM» al corregirlo).
+4. **Rescate antes de la recuperación:** si las dos generaciones caen, se conserva lo que la
+   persona afirma y se descarta la pregunta vetada; la frase genérica queda como último recurso.
+
+Resultado, una corrida del banco por nivel (Gemma local, dev, mismas conversaciones):
+
+| Nivel | Turnos | Recuperaciones antes | Recuperaciones ahora | Reintentos del validador antes → ahora | Rescates |
+|---|---|---|---|---|---|
+| A1 | 40 | 1 | **0** | 2 → 1 | 0 |
+| A2 | 40 | 3 | **0** | 3 → 3 | 3 |
+| B1 | 45 | 1 | **0** | 6 → 4 | 1 |
+| B2 | 45 | 5 | **0** | 6 → 3 | 2 |
+| C1 | 40 | 4 | **0** | 7 → 4 | 0 |
+| Total | 210 | 14 | **0** | 24 → 15 | 6 |
+
+Lo que queda: el veto todavía rechazó 22 respuestas (todas por re-pregunta), varias
+discutibles; cuestan un reintento, no la frase genérica. En los 6 rescates la persona contesta
+pero no pregunta, así que la conversación avanza menos ese turno. Preguntas del aprendiz
+contestadas: 68 de 69. Un turno de B1 quedó sin respuesta por tiempo: la máquina estaba cargada
+durante la medición, por eso los tiempos de esta corrida no se comparan con los anteriores. El
+segundo cambio del punto 1 («what») entró después de medir B2, C1 y B1; sólo afloja el veto.
+Es una corrida por nivel: 0 de 210 no garantiza 0 siempre.
 
 Relacionado: **la batería promptfoo no ejerce el agente de escena.** Corre el turno aislado
 (prompt, limpieza, reintentos), sin estado de escena, directiva, veto de re-preguntas ni cierre.

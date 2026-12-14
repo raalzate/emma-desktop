@@ -83,6 +83,26 @@ describe("isReaskingCovered — veto de re-preguntas (Verify)", () => {
     expect(isReaskingCovered("Great, so far so good! What's next?", state)).toBe(true);
   });
 
+  // #406: el banco mostró el veto tumbando respuestas correctas. La persona
+  // CONTESTA «When is your talk?» y la palabra «talk» de su respuesta disparaba
+  // el veto del ítem «talks» ya cubierto.
+  it("no veta por una palabra del ítem en una AFIRMACIÓN: sólo cuentan las preguntas", () => {
+    let state = createSceneState("conference_intro")!;
+    state = advanceScene(state, "I am a backend developer at a fintech.");
+    state = advanceScene(state, "I came for the talk about serverless architectures.", { lastAgentLine: "Which talk brought you here?" });
+    expect(isReaskingCovered("My talk is on Thursday morning. Do you know the venue well?", state)).toBe(false);
+    expect(isReaskingCovered("Nice. So which talk brought you here?", state)).toBe(true);
+  });
+
+  it("un «what» dentro de una afirmación no es una pregunta", () => {
+    let state = createSceneState("daily_standup")!;
+    state = advanceScene(state, "I finished the report for Project Alpha.");
+    state = advanceScene(state, "I need to finish the report by Friday.", { lastAgentLine: "What is your plan for today?" });
+    expect(
+      isReaskingCovered("So you are on the report today, which is exactly what we need. Let's get it done!", state),
+    ).toBe(false);
+  });
+
   it("no veta la pregunta por el ítem PENDIENTE", () => {
     let state = createSceneState("daily_standup")!;
     state = advanceScene(state, "I finished the report for Project Alpha.");

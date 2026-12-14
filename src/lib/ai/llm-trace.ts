@@ -89,6 +89,30 @@ export function withTrace(llm: LlmGenerate, buffer: TraceBuffer, now: () => numb
   };
 }
 
+/**
+ * Anota por qué el turno rechazó una generación (#406). No es una llamada al
+ * modelo: el tag `reject:<motivo>` lo separa de ellas en el banco.
+ */
+export function noteRejection(
+  buffer: TraceBuffer,
+  event: { attempt: number; reason: string; reply: string },
+  now: () => number = Date.now,
+): void {
+  buffer.push({
+    tag: `reject:${event.reason}`,
+    startedAt: now(),
+    ms: 0,
+    promptChars: 0,
+    ok: true,
+    preview: `#${event.attempt} ${event.reply}`.slice(0, PREVIEW_CHARS),
+  });
+}
+
+/** Anota el rechazo en la traza global si la traza está activa. */
+export function traceRejection(event: { attempt: number; reason: string; reply: string }): void {
+  if (traceEnabled(process.env.NODE_ENV, readFlag())) noteRejection(globalTraceBuffer(), event);
+}
+
 /** Buffer global del renderer: uno solo aunque se creen varios LlmGenerate. */
 export function globalTraceBuffer(): TraceBuffer {
   const g = globalThis as unknown as { __emmaTrace?: TraceBuffer };

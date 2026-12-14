@@ -314,18 +314,31 @@ export interface VerifyContext {
   deepeningOn?: string;
 }
 
+// «what» suelto no pide nada («…which is exactly what we need»): en el banco
+// vetaba un cierre sin pregunta. Piden la «?» y las fórmulas de pedido.
+const PROBING = /\?|\btell me\b|\bneed to know\b/i;
+
+/** Las oraciones de la respuesta que piden información, unidas. */
+function probingSentences(reply: string): string {
+  const sentences = reply.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) ?? [reply];
+  return sentences.filter((s) => PROBING.test(s)).join(" ").trim();
+}
+
 export function isReaskingCovered(
   reply: string,
   state: SceneState | null,
   context: VerifyContext = {},
 ): boolean {
   if (!state || state.covered.length === 0) return false;
-  const probing = /\?|\bwhat\b|\btell me\b|\bneed to know\b/i.test(reply);
-  if (!probing) return false;
+  // Sólo las oraciones que PIDEN algo pueden re-preguntar (#406): los marcadores
+  // son palabras del tema («talk», «tests») y aparecen también cuando la
+  // persona contesta o comenta; ahí vetaban respuestas correctas.
+  const asking = probingSentences(reply);
+  if (!asking) return false;
   const next = state.pending[0];
   if (next?.reaskMarkers.test(reply)) return false;
   // Lo que Decide ordenó profundizar no es una re-pregunta: es la orden.
   return state.covered.some(
-    (c) => c.id !== context.deepeningOn && c.reaskMarkers.test(reply),
+    (c) => c.id !== context.deepeningOn && c.reaskMarkers.test(asking),
   );
 }

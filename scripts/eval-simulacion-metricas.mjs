@@ -87,6 +87,35 @@ export function percentile(values, p) {
   return sorted[Math.max(0, index)];
 }
 
+/**
+ * Registros únicos de la traza. La ventana con que el driver recoge las
+ * llamadas de un turno se solapa con el anterior: sin deduplicar, un reintento
+ * del turno 2 se contaba otra vez en el 3, el 4 y el 5 (#405).
+ */
+function uniqueCalls(conversations) {
+  return conversations.flatMap((c, i) => {
+    const seen = new Set();
+    return c.turns.flatMap((t) => t.calls ?? []).filter((k) => {
+      const id = `${i}|${k.tag}|${k.startedAt}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  });
+}
+
+function countByReason(calls) {
+  const out = {};
+  for (const k of calls) {
+    if (!k.tag.startsWith("reject:")) continue;
+    const reason = k.tag.slice("reject:".length);
+    out[reason] = (out[reason] ?? 0) + 1;
+  }
+  return out;
+}
+
+const baseTag = (tag) => tag.replace(/:hedge-local$/, "");
+
 /** Resume conversaciones medidas en los SC y marca cuáles pasan el umbral. */
 export function summarize(conversations) {
   const turns = conversations.flatMap((c) => c.turns);
@@ -97,6 +126,7 @@ export function summarize(conversations) {
   const reasks = turns.filter((t) => isReask(t.reply, t.earlierQuestions ?? [])).length;
   const asked = turns.map((t) => answersLearnerQuestion(t.learner, t.reply)).filter((v) => v !== null);
   const ready = conversations.map((c) => c.sceneReadyMs).filter((v) => typeof v === "number");
+  const traced = uniqueCalls(conversations);
 
   const s = {
     conversations: conversations.length,
@@ -112,6 +142,11 @@ export function summarize(conversations) {
       rate: asked.length ? asked.filter(Boolean).length / asked.length : 1,
     },
     sc007: { p50: percentile(ready, 50), p95: percentile(ready, 95) },
+    retries: {
+      validator: traced.filter((k) => baseTag(k.tag) === "chat-retry").length,
+      style: traced.filter((k) => baseTag(k.tag) === "chat-style-retry").length,
+    },
+    rejections: countByReason(traced),
   };
   const T = THRESHOLDS;
   return { ...s, pass: passOf(s, T) };
@@ -147,6 +182,8 @@ export function toMarkdown(summary, meta) {
     `| SC-005 re-preguntas | ${(summary.sc005.rate * 100).toFixed(0)} % (${summary.sc005.count}) | ≤ 5 % | ${ok(summary.pass.sc005)} |`,
     `| SC-006 preguntas del aprendiz contestadas | ${(summary.sc006.rate * 100).toFixed(0)} % (${summary.sc006.answered}/${summary.sc006.asked}) | ≥ 90 % | ${ok(summary.pass.sc006)} |`,
     `| SC-007 escena lista (p95) | ${ms(summary.sc007.p95)} | ≤ 10 s | ${ok(summary.pass.sc007)} |`,
+    `| Reintentos del validador / de estilo | ${summary.retries.validator} / ${summary.retries.style} | — | — |`,
+    `| Rechazos por motivo | ${Object.entries(summary.rejections).map(([r, n]) => `${r} ${n}`).join(", ") || "ninguno"} | — | — |`,
     "",
   ].join("\n");
 }

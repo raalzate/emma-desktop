@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { createTraceBuffer, withTrace } from "../llm-trace";
+import { createTraceBuffer, noteRejection, withTrace } from "../llm-trace";
 import type { LlmGenerate } from "@/domain/ai/llm-port";
 
 function clock(times: number[]) {
@@ -74,3 +74,15 @@ describe("traceEnabled", () => {
     expect(traceEnabled("production", "0")).toBe(false);
   });
 });
+
+// #406: el banco necesita ver qué rechazó cada generación del turno.
+describe("noteRejection", () => {
+  it("deja un registro con el motivo en el tag y la respuesta rechazada", () => {
+    const buffer = createTraceBuffer(10);
+    noteRejection(buffer, { attempt: 2, reason: "time-drift", reply: "The demo is at 3 PM." }, () => 5000);
+    expect(buffer.records()).toEqual([
+      { tag: "reject:time-drift", startedAt: 5000, ms: 0, promptChars: 0, ok: true, preview: "#2 The demo is at 3 PM." },
+    ]);
+  });
+});
+

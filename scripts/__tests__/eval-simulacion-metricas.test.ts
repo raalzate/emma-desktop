@@ -86,3 +86,32 @@ describe("isRecovery — reconoce las continuaciones neutrales de la app", () =>
   });
 });
 
+// #406: el banco guarda las llamadas con una ventana que se solapa entre turnos;
+// contar sin deduplicar infló los reintentos en #405.
+describe("summarize — rechazos y reintentos sin duplicar", () => {
+  it("cuenta cada registro una sola vez aunque aparezca en dos turnos", async () => {
+    const { summarize } = await import("../eval-simulacion-metricas.mjs");
+    const retry = { tag: "chat-retry", startedAt: 100, ok: true };
+    const drift = { tag: "reject:time-drift", startedAt: 90, ok: true };
+    const reask = { tag: "reject:reask-covered", startedAt: 95, ok: true };
+    const s = summarize([
+      {
+        sceneReadyMs: 1000,
+        turns: [
+          { learner: "a", reply: "b", calls: [drift, reask, retry] },
+          { learner: "c", reply: "d", calls: [drift, reask, retry, { tag: "chat-style-retry", startedAt: 200, ok: true }] },
+        ],
+      },
+    ]);
+    expect(s.retries).toEqual({ validator: 1, style: 1 });
+    expect(s.rejections).toEqual({ "time-drift": 1, "reask-covered": 1 });
+  });
+
+  it("sin llamadas registradas devuelve ceros", async () => {
+    const { summarize } = await import("../eval-simulacion-metricas.mjs");
+    const s = summarize([{ sceneReadyMs: 1000, turns: [{ learner: "a", reply: "b" }] }]);
+    expect(s.retries).toEqual({ validator: 0, style: 0 });
+    expect(s.rejections).toEqual({});
+  });
+});
+

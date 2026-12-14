@@ -35,8 +35,10 @@ describe("turno sin juez LLM", () => {
 
   it("el validador incluye el chequeo determinista de horas contra los hechos generados", () => {
     const call = chatTurnCall();
-    expect(call).toMatch(/validateReply:/);
-    expect(call).toMatch(/detectTimeDrift\(r, judgeFacts\(contract, situation\)\)/);
+    // #406: el veto vive en `sceneVeto` (dominio, con su motivo); el hook le
+    // pasa los hechos generados y el validador acepta sólo si no hay veto.
+    expect(call).toMatch(/validateReply: \(r\) => vetoOf\(r\) === null/);
+    expect(hook).toMatch(/sceneVeto\(r, \{[\s\S]*?facts: judgeFacts\(contract, situation\)/);
   });
 
   it("los hechos vigentes están en las dependencias del callback de envío", () => {

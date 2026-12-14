@@ -128,7 +128,32 @@ export interface RunChatTurnArgs {
   styleRetry?: (reply: string) => string | null;
   /** Nivel CEFR del aprendiz: elige el registro de la frase de recuperación. */
   learnerLevel?: string;
+  /** Diagnóstico (#406): avisa qué rechazó cada generación que no llegó al aprendiz. */
+  onRejected?: (event: ReplyRejection) => void;
   onToken?: (chunk: string) => void;
+}
+
+export type RejectionReason =
+  | "empty"
+  | "repeated-opener"
+  | "repeated-question"
+  | "repeats-last-turn"
+  | "validator";
+
+export interface ReplyRejection {
+  /** 1 = primera generación, 2 = reintento. */
+  attempt: 1 | 2;
+  reason: RejectionReason;
+  /** La respuesta tal como quedó tras la limpieza ("" si no sobrevivió nada). */
+  reply: string;
+}
+
+interface Cleaned {
+  text: string;
+  /** Motivo cuando `text` es "". */
+  reason?: RejectionReason;
+  /** Lo que se rechazó, para el diagnóstico. */
+  rejected?: string;
 }
 
 /**
@@ -144,7 +169,7 @@ function cleanReply(
   learnerGreeted: boolean,
   allowRestate = false,
   learnerSubstantive = false,
-): string {
+): Cleaned {
   const sane = sanitizeReply(raw);
   const noLeak = removeIdentityLeak(sane);
   const greetingSafe = stripRepeatedGreeting(noLeak, alreadyGreeted, { learnerGreeted });
@@ -154,14 +179,19 @@ function cleanReply(
     ? greetingSafe
     : stripRepeatedOpener(greetingSafe, previousAssistantTurns);
   const polished = polishChatReply(inCharacter, maxSentences);
-  if (allowRestate) return polished;
+  if (allowRestate) return polished ? { text: polished } : { text: "", reason: "empty", rejected: "" };
   // T13 de #323: si el aprendiz CONTESTÓ, repetir una pregunta propia reciente
   // se lee como no escuchar: se quita esa pregunta y queda la reacción. Si no
   // contestó («Hi.»), volver a preguntar es lo correcto.
   const answered = learnerSubstantive ? stripRepeatedQuestions(polished, previousAssistantTurns) : polished;
-  if (!answered) return "";
+  if (!answered) {
+    // Se nombra el guardia que dejó la respuesta en nada: sin esto todo era «vacía».
+    if (polished) return { text: "", reason: "repeated-question", rejected: polished };
+    if (greetingSafe.trim()) return { text: "", reason: "repeated-opener", rejected: greetingSafe.trim() };
+    return { text: "", reason: "empty", rejected: "" };
+  }
   const last = previousAssistantTurns[previousAssistantTurns.length - 1]?.trim();
-  return answered === last ? "" : answered;
+  return answered === last ? { text: "", reason: "repeats-last-turn", rejected: answered } : { text: answered };
 }
 
 /** Nudge correctivo del reintento: la primera generación fue inválida. */
@@ -180,6 +210,29 @@ const STREAM_HOLDBACK_CHARS = 80;
 
 function isStreamSafe(text: string): boolean {
   return !hasIdentityLeak(text) && !hasNonLatinScript(text);
+}
+
+const RESCUE_MIN_WORDS = 3;
+
+/**
+ * Rescate (#406): de una respuesta vetada se conserva lo que AFIRMA y se
+ * descarta lo que pregunta. En el banco el veto caía sobre la pregunta
+ * («…Are you staying for the afternoon sessions?») y con ella se perdía una
+ * respuesta correcta («My talk is tomorrow morning.»), reemplazada por la frase
+ * de recuperación. Se prefiere la generación más reciente; una coletilla
+ * («I see.») no cuenta como respuesta.
+ */
+function rescueStatements(
+  vetoed: readonly string[],
+  validate: ((reply: string) => boolean) | undefined,
+): string | null {
+  for (const reply of [...vetoed].reverse()) {
+    const sentences = reply.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) ?? [];
+    const statements = sentences.filter((s) => !s.trim().endsWith("?")).join("").trim();
+    if (statements.split(/\s+/).filter(Boolean).length < RESCUE_MIN_WORDS) continue;
+    if (!validate || validate(statements)) return statements;
+  }
+  return null;
 }
 
 /**
@@ -250,8 +303,10 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
   // esto, responder "hi, good morning" con una pregunta seca era lo normal.
   const learnerGreeted = isGreeting(args.userMessage);
   const learnerSubstantive = isSubstantive(args.userMessage);
-  const clean = (raw: string): string => {
-    const tidy = cleanReply(
+  // Respuestas limpias que el validador vetó: materia prima del rescate.
+  const vetoed: string[] = [];
+  const clean = (raw: string, attempt: 1 | 2 = 1): string => {
+    const result = cleanReply(
       raw,
       CHAT_REPLY_MAX_SENTENCES,
       alreadyGreeted,
@@ -260,8 +315,16 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
       args.allowRestate ?? false,
       learnerSubstantive,
     );
-    const cleaned = tidy && args.rewriteReply ? args.rewriteReply(tidy) : tidy;
-    if (cleaned && args.validateReply && !args.validateReply(cleaned)) return "";
+    if (!result.text) {
+      args.onRejected?.({ attempt, reason: result.reason ?? "empty", reply: result.rejected ?? "" });
+      return "";
+    }
+    const cleaned = args.rewriteReply ? args.rewriteReply(result.text) : result.text;
+    if (args.validateReply && !args.validateReply(cleaned)) {
+      args.onRejected?.({ attempt, reason: "validator", reply: cleaned });
+      vetoed.push(cleaned);
+      return "";
+    }
     return cleaned;
   };
   const result = await withTimeout(
@@ -299,8 +362,10 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
       }),
     LLM_TIMEOUT_SECONDS * 1000,
   );
-  const second = retry === TIMEOUT ? "" : clean(retry);
+  const second = retry === TIMEOUT ? "" : clean(retry, 2);
   if (second) return second;
+  const rescued = rescueStatements(vetoed, args.validateReply);
+  if (rescued) return rescued;
   // Dos generaciones inválidas → continuación neutral (T7 de #323): ni tercer
   // intento con contexto recortado ni «retomar la pregunta abierta», que
   // re-preguntaba lo que el aprendiz acababa de contestar.
