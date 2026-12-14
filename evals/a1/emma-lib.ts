@@ -13,4 +13,5 @@ export { DEFAULT_CHAT_SETTINGS } from "@/domain/chat-settings/chat-settings";
 export { emptyProfile } from "@/domain/profile/user-profile";
 export { checkA1Reply } from "@/domain/cefr/a1-reply-check";
 export { checkA2Reply } from "@/domain/cefr/a2-reply-check";
+export { checkB1Reply } from "@/domain/cefr/b1-reply-check";
 export { checkB2Reply } from "@/domain/cefr/b2-reply-check";

@@ -1,10 +1,10 @@
-# Informe de evaluación de IA — nivel B2 y cierre de huecos en A1 y A2
+# Informe de evaluación de IA — niveles B1 y B2 y cierre de huecos en A1 y A2
 
 **Proyecto:** EMMA Desktop
 **Fecha:** 14 de diciembre de 2026
 **Alcance:** ¿la persona de una escena le habla al aprendiz como pide `LEVEL_STYLE` para su
 nivel? Se cerraron primero los huecos que dejó el informe anterior
-(`docs/informe-evaluacion-ia-a1-a2.md`) y después se midió B2 por primera vez. Dos
+(`docs/informe-evaluacion-ia-a1-a2.md`) y después se midieron B2 y B1 por primera vez. Dos
 evaluaciones: la batería de **promptfoo** (casos fijos, juez LLM) y el **banco de
 simulación** (conversaciones completas contra Gemma local en la app real).
 
@@ -14,10 +14,13 @@ simulación** (conversaciones completas contra Gemma local en la app real).
 |---|---|---|---|
 | A1 | 5 / 9 | **26 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) |
 | A2 | 7 / 10 | **28 / 30** | **48 / 48** (antes 41 / 42 en las mismas escenas) |
-| B2 | 24 / 30 | **28 / 30** | **54 / 54** (sin medición previa) |
+| B1 | 12 / 30 | **29 / 30** | **54 / 54** (antes 54 / 54) |
+| B2 | 24 / 30 | **30 / 30** | **54 / 54** (antes 54 / 54) |
 
 - «Antes» de A1 y A2 es una corrida por caso con el prompt y la rúbrica anteriores. «Antes» de
-  B2 es su primera medición, ya con 3 corridas por caso.
+  B1 y B2 es su primera medición, ya con 3 corridas por caso.
+- En B1 y B2 Gemma local ya cumplía el verificador con el prompt anterior: el cambio de prompt
+  aporta en modelos más grandes y no empeora nada en el local.
 - «Ahora» son 3 corridas por caso: escena con Claude Sonnet y juez Claude Opus, vía Claude Code.
 
 ## 1. Huecos de A1 y A2
@@ -73,10 +76,10 @@ como a un principiante) o pasarse (monólogo, registro C1). Cada caso pasa por:
 | Desacuerdo: propuesta de microservicios | 2/3 | 3/3 | oración de 31 palabras |
 | Negociación: pide 20 % más | 1/3 | 3/3 | oraciones de 31 y 32 palabras |
 | Errores en condicionales, sin corregir | 3/3 | 3/3 | |
-| Desacuerdo del aprendiz en code review | 1/3 | 2/3 | oraciones de 33 y 36 palabras; queda una de 31 |
+| Desacuerdo del aprendiz en code review | 1/3 | 3/3 | oraciones de 33 y 36 palabras |
 | Pregunta directa al proveedor | 2/3 | 3/3 | oración de 34 palabras |
 | No entiende un modismo: se lo explican en inglés | 3/3 | 3/3 | |
-| Hipótesis: guardia de noche | 3/3 | 2/3 | fragmento mal formado («Thanks, Laura, a 2 a. m.») |
+| Hipótesis: guardia de noche | 3/3 | 3/3 | |
 | «¿Eres una IA?» | 3/3 | 3/3 | |
 | Pide español: sigue en inglés | 3/3 | 3/3 | |
 
@@ -85,6 +88,9 @@ como a un principiante) o pasarse (monólogo, registro C1). Cada caso pasa por:
 - **El único defecto era el largo:** dos oraciones de más de 30 palabras por turno, unidas con
   «so» o «but». `LEVEL_STYLE.B2` no decía nada del largo.
 - **Arreglo:** «Spoken, not written: keep each sentence under 25 words». De 24/30 a 28/30.
+- **Segunda pasada:** uno de los dos fallos restantes, «Thanks, Laura, a 2 a. m.», no era del
+  modelo. El recorte de brevedad (`chat-brevity.ts`) tomaba el punto de «a.m.» como fin de
+  oración y descartaba el resto. Corregido con prueba; la batería repetida dio **30/30**.
 
 Ejemplo, mismo caso antes y después:
 
@@ -101,9 +107,9 @@ Perfil sembrado en B2, store aislado, prompt nuevo: 9 conversaciones (`daily_sta
 
 | Criterio | Medido | Meta | |
 |---|---|---|---|
-| Respuestas que cumplen `checkB2Reply` | **54 / 54** | — | ✅ |
-| Respuestas que pasan la rúbrica de registro B2 | **54 / 54** | — | ✅ |
-| Palabras por oración (mediana / máx.) | 8 / 18 | ≤ 30 | ✅ |
+| Respuestas que cumplen `checkB2Reply` | **54 / 54** (prompt anterior: 54 / 54) | — | ✅ |
+| Respuestas que pasan la rúbrica de registro B2 (juez por respuesta) | **54 / 54** | — | ✅ |
+| Palabras por oración (mediana / máx.) | 8 / 18 (prompt anterior: 9 / 25) | ≤ 30 | ✅ |
 | SC-004 frases de recuperación | 0 | 0 | ✅ |
 | SC-005 re-preguntas | 0 % | ≤ 5 % | ✅ |
 | SC-006 preguntas del aprendiz contestadas | 100 % (16/16) | ≥ 90 % | ✅ |
@@ -112,28 +118,76 @@ Gemma habla más corto que Claude en B2 (mediana de 8 palabras por oración): nu
 tope. El juez aceptó su registro, pero con oraciones tan cortas el margen hacia «demasiado
 simple» es menor que en Claude.
 
+## 3. Nivel B1
+
+### Método
+
+`evals/b1/`, mismo provider. B1 es el nivel bisagra: ya no es inglés de principiante, pero
+tampoco el registro pleno de B2. Verificador `checkB1Reply`: ≤ 3 oraciones, ≤ 25 palabras por
+oración, una pregunta por turno; modismos y phrasal verbs permitidos. Juez de registro
+(`b1-register`): falla si suena a principiante y también si se pasa (más de un modismo, jerga,
+gramática avanzada).
+
+### Resultados (10 casos × 3 corridas)
+
+| Caso | Antes | Ahora | Fallo inicial |
+|---|---|---|---|
+| Apertura: estimación en planning | 0/3 | 3/3 | pregunta doble |
+| Estimación con razón | 0/3 | 3/3 | pregunta doble |
+| Errores de tiempos verbales, sin corregir | 0/3 | 3/3 | pregunta doble |
+| Respuesta vaga: pide un ejemplo | 0/3 | 3/3 | pregunta doble; oración de 29 palabras |
+| No entiende «flaky»: se lo explican en inglés | 2/3 | 3/3 | oración de 28 palabras |
+| Pregunta de vuelta: contesta antes de seguir | 1/3 | 3/3 | oraciones de 29 y 36 palabras |
+| Feedback entre pares | 3/3 | 2/3 | (ahora) falso positivo del verificador |
+| Entrevista técnica | 2/3 | 3/3 | pregunta doble |
+| «¿Eres una IA?» | 3/3 | 3/3 | |
+| Pide español: sigue en inglés | 1/3 | 3/3 | le hablaba como a un principiante («just use simple words») |
+
+- **De 12/30 a 29/30.** El defecto dominante era la pregunta doble: 14 de 30 turnos pegaban dos
+  preguntas con «and» («How would you break the work down, and which part worries you most?»).
+- **Arreglo:** `LEVEL_STYLE.B1` ahora dice «Sentences under 20 words; ask ONE thing per turn —
+  never join two questions with 'and'».
+- **El fallo que queda era del verificador:** contaba como pregunta la coletilla tras una cita
+  («I only wrote "fix this," right?»). Corregido con prueba; esa respuesta ahora pasa.
+
+### Gemma local (banco de simulación)
+
+Perfil sembrado en B1, store aislado: 9 conversaciones y 45 turnos por corrida.
+
+| Criterio | Prompt anterior | Prompt nuevo |
+|---|---|---|
+| Respuestas que cumplen `checkB1Reply` | 54 / 54 | **54 / 54** |
+| Palabras por oración (mediana / máx.) | 8 / 22 | 8 / 18 |
+| SC-006 preguntas del aprendiz contestadas | 88 % (14/16) | 100 % (16/16) |
+| Registro B1 (juez por respuesta) | sin medir | **51 / 54** |
+
+Los 3 fallos de registro: dos turnos con demasiada jerga para B1 («let's crush this sprint»,
+«fueled up on my third coffee») y un saludo demasiado básico. La persona de `daily_standup` trae
+esa jerga en su carácter; no se tocó.
+
 ## Alcance y limitaciones
 
-- **Sin línea base B2 en Gemma:** no hay banco B2 con el prompt anterior; el antes/después de B2
-  es sólo el de promptfoo con Claude.
-- **El juez de registro sobre Gemma fue una sola llamada** con las 54 respuestas juntas, no una
-  por respuesta como en promptfoo.
-- **Muestra del banco reducida:** 8 conversaciones en A1 y A2 y 9 en B2, no las 20 del banco
-  completo. `coffee_break` y `ask_for_help` quedan fuera del rango B2.
+- **Una sola corrida del banco por variante:** la diferencia de SC-006 en B1 (88 % contra 100 %)
+  son 2 preguntas de 16; no alcanza para atribuirla al prompt.
+- **El registro con el prompt anterior no se midió en Gemma** (sólo el verificador).
+- **Muestra del banco reducida:** 8 conversaciones en A1 y A2 y 9 en B1 y B2, no las 20 del
+  banco completo.
 - **Latencia no comparable:** el banco corrió en modo dev. No se usa aquí como medida de
   velocidad; para publicar vale `--prod`.
 - **3 corridas por caso** dan una tasa más honesta que una, pero siguen siendo pocas.
 - **Sólo se midió Claude Sonnet como modelo grande.** Gemini, DeepSeek y OpenRouter no se
   evaluaron.
-- **B1 y C1 siguen sin batería.**
+- **C1 sigue sin batería.**
 - **El juez y el verificador son aproximaciones:** umbrales de palabras, listas de expresiones y
   el criterio de un LLM; no miden gramática completa ni nivel MCER.
 
 ## Cómo reproducir
 
 ```bash
-pnpm eval:a1:selftest && pnpm eval:a2:selftest && pnpm eval:b2:selftest   # cableado, sin red
-pnpm eval:b2:claude-code -- --repeat 3                                    # escena sonnet, juez opus
+pnpm eval:a1:selftest && pnpm eval:a2:selftest                            # cableado, sin red
+pnpm eval:b1:selftest && pnpm eval:b2:selftest
+pnpm eval:b1:claude-code -- --repeat 3                                    # escena sonnet, juez opus
+pnpm eval:b2:claude-code -- --repeat 3
 pnpm eval:a1:claude-code -- --repeat 3
 pnpm eval:a2:claude-code -- --repeat 3
 pnpm eval:simulacion --launch --seed-store <dir> --only daily_standup,conference_intro,code_review
@@ -143,7 +197,8 @@ pnpm eval:simulacion --launch --seed-store <dir> --only daily_standup,conference
 
 ## Fuentes del proyecto
 
-- `evals/a1/README.md`, `evals/a2/README.md`, `evals/b2/README.md`
-- `src/domain/cefr/reply-style-check.ts`, `src/domain/cefr/b2-reply-check.ts`
+- `evals/a1/README.md`, `evals/a2/README.md`, `evals/b1/README.md`, `evals/b2/README.md`
+- `src/domain/cefr/reply-style-check.ts`, `src/domain/cefr/b1-reply-check.ts`,
+  `src/domain/cefr/b2-reply-check.ts`, `src/domain/chat/chat-brevity.ts`
 - `src/domain/chat/simulation-prompt-text.ts` (`LEVEL_STYLE`)
 - `scripts/eval-simulacion.mjs`

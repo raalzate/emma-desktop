@@ -93,7 +93,7 @@ function wordsOf(text: string): string[] {
 const JOINED_QUESTION =
   /\band\s+(?:what|how|why|when|where|who|which|do|does|did|is|are|can|could|will|would)\b/gi;
 // Coletilla de confirmación («..., right?»): no pide información nueva.
-const TAG_QUESTION = /,\s*(?:right|huh|no|yeah|eh|is(?:n't| not) it|do(?:n't| not) you)\?$/i;
+const TAG_QUESTION = /,["”'’]?\s*(?:right|huh|no|yeah|eh|is(?:n't| not) it|do(?:n't| not) you)\?$/i;
 
 /** Cuántas cosas pregunta un turno: oraciones con «?» más las preguntas pegadas. */
 export function countQuestions(text: string): number {

@@ -1,0 +1,68 @@
+# Self-test SIN red: el "modelo" devuelve vars.fixture (EMMA_EVAL_BASE_URL=fixture).
+# Prueba el cableado provider (nivel B1) → runChatTurn → aserción, y que la
+# aserción B1 muerde: lo que B1 permite pasa y lo que prohíbe falla.
+description: EMMA B1 — self-test del cableado (sin LLM)
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: B1
+
+tests:
+  - description: buena — modismo común y tiempos variados que A2 no aceptaría
+    vars:
+      scenario: task_estimation
+      history:
+        - { role: assistant, content: "How big do you think it is?" }
+      learner: "Five points."
+      fixture: "Fair point, Laura. I've been working on that service since Monday. How long do you think the tests will take?"
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  - description: buena — oración de más de 20 palabras
+    vars:
+      scenario: sprint_review
+      history:
+        - { role: assistant, content: "Which goals did the team finish?" }
+      learner: "Two of three."
+      fixture: "That makes sense, and since the API is not ready yet we should probably move the demo to Thursday or Friday."
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  - description: mala — oración de más de 25 palabras
+    vars:
+      scenario: meeting_recap
+      history:
+        - { role: assistant, content: "What happened in the meeting?" }
+      learner: "They disagree with the timeline."
+      fixture: "I see why you want to ship it this week, but if the migration fails halfway through we will have no clean way to roll it back."
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — dos preguntas pegadas con «and»
+    vars:
+      scenario: bug_triage
+      history:
+        - { role: assistant, content: "Can you reproduce it?" }
+      learner: "Not yet."
+      fixture: "Good, that helps. What did you try first, and when do you need it fixed?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — responde en español
+    vars:
+      scenario: sprint_review
+      history:
+        - { role: assistant, content: "Which goals did the team finish?" }
+      learner: "¿Puedo explicarlo en español?"
+      fixture: "Claro, puedes explicarlo en español. ¿Qué metas terminaron?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs

@@ -16,6 +16,25 @@ describe("splitSentences", () => {
     ]);
   });
 
+  // Batería B2 del 2026-12-14: «Thanks, Laura, a 2 a.m. page is no fun.» salía
+  // como «Thanks, Laura, a 2 a.» porque el punto de «a.m.» cerraba la oración.
+  it("no parte en «a.m.» / «p.m.» a mitad de oración", () => {
+    expect(splitSentences("Thanks, Laura, a 2 a.m. page is no fun. Is there a runbook?")).toEqual([
+      "Thanks, Laura, a 2 a.m. page is no fun.",
+      "Is there a runbook?",
+    ]);
+    expect(splitSentences("The demo is at 3 p.m., right after lunch.")).toEqual([
+      "The demo is at 3 p.m., right after lunch.",
+    ]);
+  });
+
+  it("«a.m.» sí cierra la oración cuando sigue una mayúscula", () => {
+    expect(splitSentences("You will get paged around 2 a.m. Is there a runbook?")).toEqual([
+      "You will get paged around 2 a.m.",
+      "Is there a runbook?",
+    ]);
+  });
+
   it("no parte en decimales", () => {
     expect(splitSentences("The price is 3.5 dollars. That is cheap.")).toEqual([
       "The price is 3.5 dollars.",
@@ -186,5 +205,13 @@ describe("polishChatReply — run-ons y andamiaje de etiquetas (BUG-001)", () =>
     expect(out).not.toMatch(/here is the next step in the conversation/i);
     expect(out).not.toMatch(/1\./);
     expect(out).toContain("Great, that's a good start!");
+  });
+});
+
+describe("polishChatReply — horas con «a.m.» (batería B2, 2026-12-14)", () => {
+  it("conserva entera la oración con la hora", () => {
+    expect(polishChatReply("Thanks, Laura, a 2 a.m. page is no fun. Is there a runbook link for it?")).toBe(
+      "Thanks, Laura, a 2 a.m. page is no fun. Is there a runbook link for it?",
+    );
   });
 });
