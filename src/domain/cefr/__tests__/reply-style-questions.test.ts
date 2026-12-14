@@ -31,6 +31,11 @@ describe("countQuestions — cuántas cosas pregunta un turno", () => {
     expect(countQuestions("So you are blocked by the other team, right? What did you try?")).toBe(1);
   });
 
+  // Batería B1 del 2026-12-14: la coletilla venía tras una cita y contaba como pregunta.
+  it("no cuenta la coletilla que sigue a una cita («\"fix this,\" right?»)", () => {
+    expect(countQuestions('I only wrote "fix this," right? Which comment confused you most?')).toBe(1);
+  });
+
   it("no cuenta como doble «..., but how ...?»", () => {
     expect(countQuestions("Serverless is big now, but how does your team use it?")).toBe(1);
   });

@@ -25,6 +25,11 @@ function protectNonSentenceDots(text: string): string {
   const wordPattern = new RegExp(`\\b(${WORD_ABBREVIATIONS.join("|")})\\.`, "gi");
   protectedText = protectedText.replace(wordPattern, (_match, word: string) => `${word}${DOT_GUARD}`);
   protectedText = protectedText.replace(/\b(e\.g|i\.e)\./gi, (match) => match.replace(/\./g, DOT_GUARD));
+  // «2 a.m.»: el punto interno nunca cierra oración; el final sólo la cierra si
+  // después no sigue la misma oración (minúscula o coma).
+  protectedText = protectedText
+    .replace(/\b([aApP])\.([mM])\.(?=\s+[a-z]|[,;:)])/g, `$1${DOT_GUARD}$2${DOT_GUARD}`)
+    .replace(/\b([aApP])\.([mM])\./g, `$1${DOT_GUARD}$2.`);
   return protectedText;
 }
 

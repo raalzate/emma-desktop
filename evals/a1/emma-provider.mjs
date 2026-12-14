@@ -1,6 +1,6 @@
 /**
  * Provider de promptfoo: un turno de escena de EMMA para un aprendiz de un
- * nivel CEFR (A1 por defecto; `config.level` lo fijan `evals/a2/` y `evals/b2/`).
+ * nivel CEFR (A1 por defecto; `config.level` lo fijan `evals/a2/`, `evals/b1/` y `evals/b2/`).
  *
  * Arma el system con `buildSimulationPrompt` (nivel del aprendiz) y corre el caso de uso
  * real `runChatTurn` — limpieza, guardias y reintentos incluidos — con un
@@ -27,6 +27,7 @@ import {
   buildSimulationPrompt,
   checkA1Reply,
   checkA2Reply,
+  checkB1Reply,
   checkB2Reply,
   DEFAULT_CHAT_SETTINGS,
   emptyProfile,
@@ -35,7 +36,7 @@ import {
   runChatTurn,
 } from "./.build/emma-lib.mjs";
 
-const CHECKS = { A1: checkA1Reply, A2: checkA2Reply, B2: checkB2Reply };
+const CHECKS = { A1: checkA1Reply, A2: checkA2Reply, B1: checkB1Reply, B2: checkB2Reply };
 const LEARNER = { name: "Laura", role: "Junior developer", techStack: "Java, Spring" };
 
 const DEFAULT_MODELS = { anthropic: "claude-opus-5", "claude-code": "sonnet" };

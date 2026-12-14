@@ -192,7 +192,10 @@ describe("buildSimulationPrompt — hechos del contrato de escena (BUG-001)", ()
 });
 
 describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
-  it("el prompt completo (con situación) no supera 330 palabras — modelo local pequeño", () => {
+  // El tope era 330; los estilos por nivel con topes explícitos lo llevan a ~345.
+  // Medido con Gemma local el 2026-12-14 con prompts de 345 a 376 palabras: 48/48
+  // (A1), 48/48 (A2) y 54/54 (B2) respuestas válidas, 0 frases de recuperación.
+  it("el prompt completo (con situación) no supera 360 palabras — modelo local pequeño", () => {
     const prompt = buildSimulationPrompt({
       scenario,
       situation,
@@ -201,7 +204,7 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
       level: "B1",
       goals: ["standup updates", "code review english"],
     });
-    expect(prompt.split(/\s+/).length).toBeLessThanOrEqual(330);
+    expect(prompt.split(/\s+/).length).toBeLessThanOrEqual(360);
   });
 
   it("incluye un ejemplo few-shot del estilo esperado (mostrar > prohibir)", () => {
@@ -263,6 +266,15 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
     const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "B2" });
     expect(prompt).toMatch(/under 25 words/i);
     expect(prompt).toMatch(/conditionals, phrasal verbs, some idioms/i);
+  });
+
+  // Batería B1 del 2026-12-14 (primera medición, 12/30): 14 turnos pegaban dos
+  // preguntas con «and» y 4 traían oraciones de 28 a 36 palabras.
+  it("B1 fija un tope de palabras y pide una sola pregunta, sin perder su registro", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "B1" });
+    expect(prompt).toMatch(/under 20 words/i);
+    expect(prompt).toMatch(/never join two questions with 'and'/i);
+    expect(prompt).toMatch(/everyday professional vocabulary/i);
   });
 
   // Los niveles básicos cargan un LEVEL_STYLE más largo (topes explícitos): A2

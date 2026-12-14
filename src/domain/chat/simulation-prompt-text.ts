@@ -79,7 +79,8 @@ export const LEVEL_STYLE: Record<CefrLevel, string> = {
     "literal wording. One question at a time — never join two questions with 'and'.",
   B1:
     "Everyday professional vocabulary with varied tenses; an occasional common " +
-    "phrasal verb or idiom is fine without explaining it.",
+    "phrasal verb or idiom is fine without explaining it. Sentences under 20 " +
+    "words; ask ONE thing per turn — never join two questions with 'and'.",
   B2:
     "Natural professional English: conditionals, phrasal verbs, some idioms; " +
     "expect them to handle disagreement and nuance. Spoken, not written: keep " +

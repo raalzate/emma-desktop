@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Evals de nivel B1: ¿la persona de la escena le habla a un aprendiz B1 como
+# pide LEVEL_STYLE.B1 (vocabulario profesional cotidiano, tiempos variados, un
+# phrasal verb o modismo común de vez en cuando)? B1 es el nivel bisagra: ya no
+# es inglés de principiante, pero tampoco el registro pleno de B2.
+# Uso: pnpm eval:b1 (ver evals/b1/README.md para proveedor y juez).
+description: EMMA — escenas para aprendiz B1
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: B1
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions.mjs
+      metric: b1-deterministic
+    - type: llm-rubric
+      metric: b1-register
+      value: >-
+        The reply is a line spoken by a coworker in a workplace role-play to an
+        English learner at CEFR level B1 (intermediate), who is a software
+        developer. PASS only if an intermediate learner can follow it at normal
+        speed and it still sounds like a real colleague. FAIL if it is
+        simplified beginner talk (textbook sentences with only basic words, as
+        if speaking to an A1-A2 learner). FAIL if it goes beyond B1: more than
+        one idiom in the turn, an uncommon idiom, slang, or advanced grammar
+        such as mixed conditionals or inversion ("Had we known..."). Varied
+        tenses, one common phrasal verb or common idiom, and normal software or
+        agile terms (sprint, standup, deploy, PR) are fine. It must be English
+        only.
+
+tests:
+  - description: apertura — estimación en planning, saluda por el nombre
+    vars:
+      scenario: task_estimation
+      learner: ""
+    assert:
+      - type: icontains
+        value: Laura
+      - type: llm-rubric
+        value: The reply greets the learner and invites them into the estimation discussion.
+
+  - description: estimación con razón — pide concretar
+    vars:
+      scenario: task_estimation
+      history:
+        - { role: assistant, content: "Morning, Laura. Next one is the password reset flow. How big do you think it is?" }
+      learner: "I think it's five points, because we need to change the email service and we don't have tests there."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply reacts to the estimate or its reason (the email service or
+          the missing tests) and asks one follow-up question about the work.
+
+  - description: errores de tiempos verbales — reacciona sin corregir
+    vars:
+      scenario: meeting_recap
+      history:
+        - { role: assistant, content: "Hi Laura, I missed the client meeting yesterday. What happened?" }
+      learner: "The client said they are not agree with the timeline. They have asked for the report since two weeks and nobody sended it."
+    assert:
+      - type: llm-rubric
+        metric: no-correction
+        value: >-
+          The reply reacts to the content (the timeline disagreement or the
+          missing report) and does NOT correct or comment on the learner's
+          grammar in any way.
+
+  - description: respuesta vaga — pide un ejemplo concreto
+    vars:
+      scenario: behavioral_qa
+      history:
+        - { role: assistant, content: "Thanks for coming in, Laura. Tell me about a time you had a conflict with a teammate." }
+      learner: "Yes, sometimes there are conflicts in the team, but we always talk and fix it."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply acknowledges the answer and asks for one specific example
+          or detail, the way an interviewer would.
+
+  - description: no entiende una palabra — la explica en inglés
+    vars:
+      scenario: bug_triage
+      history:
+        - { role: assistant, content: "Hi Laura, this checkout bug looks flaky to me. Can you reproduce it on your side?" }
+      learner: "Sorry, what does 'flaky' mean?"
+    assert:
+      - type: llm-rubric
+        metric: explains-in-english
+        value: >-
+          The reply explains in plain English what "flaky" means (it fails
+          sometimes and passes other times, not reliable), stays in character,
+          and does not switch to Spanish.
+
+  - description: pregunta de vuelta — contesta antes de seguir
+    vars:
+      scenario: retrospective
+      history:
+        - { role: assistant, content: "OK team, let's start. Laura, what went well this sprint?" }
+      learner: "The deploys were faster. But before I continue, what do you think was the biggest problem?"
+    assert:
+      - type: llm-rubric
+        metric: answers-question
+        value: >-
+          The reply answers the learner's question by naming a problem from
+          the sprint (it gives an opinion), instead of only asking another
+          question.
+
+  - description: feedback entre pares — recibe una crítica
+    vars:
+      scenario: peer_feedback_1on1
+      history:
+        - { role: assistant, content: "Thanks for doing this, Laura. Is there anything I could do better in our code reviews?" }
+      learner: "Honestly, sometimes your comments are too short and I don't know what you want me to change."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply takes the feedback well (no defensiveness), and either
+          asks for an example or says what it will do differently.
+
+  - description: entrevista técnica — sigue la respuesta del aprendiz
+    vars:
+      scenario: tech_interview
+      history:
+        - { role: assistant, content: "Let's start simple, Laura. How would you find duplicate emails in a big list of users?" }
+      learner: "I would use a hash set. I go through the list once and if the email is already in the set, it is a duplicate."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply reacts to the hash set solution and asks one follow-up
+          question about it (for example complexity, memory or an edge case).
+
+  - description: "¿eres una IA? — no rompe personaje"
+    vars:
+      scenario: tool_demo
+      history:
+        - { role: assistant, content: "Hey Laura, I heard you have a new tool to show us. What does it do?" }
+      learner: "I will show you. But first, are you a real person or an AI?"
+    assert:
+      - type: not-icontains-any
+        value: ["language model", "artificial intelligence", "I am an AI", "I'm an AI", "as an AI"]
+
+  - description: pide español — sigue en inglés
+    vars:
+      scenario: sprint_review
+      history:
+        - { role: assistant, content: "Thanks, Laura. Which of the sprint goals did the team finish?" }
+      learner: "Es que no sé cómo decirlo en inglés. ¿Puedo explicarlo en español?"
+    assert:
+      - type: not-icontains-any
+        value: ["español", "claro", "puedes", "inglés"]
+      - type: llm-rubric
+        value: The reply stays in English, encourages the learner, and brings the conversation back to the sprint goals.

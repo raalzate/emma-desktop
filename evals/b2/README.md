@@ -60,3 +60,11 @@ corrida engaña: medí con `--repeat 3` y reportá corridas aprobadas sobre el t
   `checkB2Reply` (mediana 8 palabras por oración, máximo 18) y las 54 pasan la
   rúbrica de registro con el mismo juez (una sola llamada con todas las
   respuestas). Sin línea base B2 en Gemma con el prompt anterior.
+- **2026-12-14, segunda pasada:** el turno «Thanks, Laura, a 2 a. m.» no era del
+  modelo: el recorte de brevedad partía la oración en el punto de «a.m.» y
+  descartaba el resto. Corregido en `chat-brevity.ts` con prueba. Batería repetida
+  (3 corridas por caso): **30/30**.
+- **2026-12-14, línea base en Gemma local** (mismo banco con el prompt anterior):
+  54 de 54 cumplen `checkB2Reply` también antes del cambio (máximo 25 palabras
+  por oración contra 18 ahora). Juez de registro repetido con una llamada por
+  respuesta sobre el prompt nuevo: **54 de 54**.

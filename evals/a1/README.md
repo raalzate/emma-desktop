@@ -58,7 +58,7 @@ npx promptfoo@0.123.1 view
 
 Con modelos no deterministas una sola corrida engaña (A2 dio 10/10 y, sin cambiar
 nada, 7/10): medí con `-- --repeat 3` y reportá corridas aprobadas sobre el total.
-Las suites de los otros niveles (`evals/a2/`, `evals/b2/`) usan este mismo provider.
+Las suites de los otros niveles (`evals/a2/`, `evals/b1/`, `evals/b2/`) usan este mismo provider.
 
 El juez también puede ser local: `--grader ollama:chat:gemma3:12b`. Un juez más
 chico que el modelo evaluado da veredictos poco confiables.
