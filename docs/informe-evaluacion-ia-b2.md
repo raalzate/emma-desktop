@@ -12,7 +12,7 @@ simulación** (conversaciones completas contra Gemma local en la app real).
 
 | Nivel | Batería antes | Batería ahora | Gemma local: verificador | Gemma local: registro |
 |---|---|---|---|---|
-| A1 | 5 / 9 | **26 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) | **35 / 48** (antes 31 / 48) |
+| A1 | 5 / 9 | **25 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) | **35 / 48** (antes 31 / 48) |
 | A2 | 7 / 10 | **28 / 30** | **47 / 48** (antes 41 / 42 en las mismas escenas) | **46 / 48** (antes 40 / 48) |
 | B1 | 12 / 30 | **29 / 30** | **54 / 54** (antes 54 / 54) | 51 / 54 |
 | B2 | 24 / 30 | **30 / 30** | **54 / 54** (antes 54 / 54) | 54 / 54 |
@@ -209,16 +209,18 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
   cubre; haría falta reescribir con el modelo o un modelo local mejor en A1.
 - **La recuperación sí ocurre:** con la métrica corregida el banco contó 1, 2, 0 y 3 frases de
   recuperación en las cuatro corridas (antes reportaba 0 siempre).
-- **Batería con Claude tras el cambio de prompt** (antes de la redacción llana): A1 24 / 27 y
-  A2 29 / 30, dentro del ruido de 26 / 27 y 28 / 30. Fallos de A1: una pregunta doble y dos
-  veredictos del juez sobre «expect» / «easy to fix with a good look».
+- **Batería con Claude, sin regresión.** Tras el cambio de prompt: A1 24 / 27 y A2 29 / 30. Con
+  la redacción llana activa: A1 **25 / 27** y A2 26 / 30; «frustrating» volvió a fallar dos veces
+  en A2, se agregó al reemplazo («hard») y A2 repetida dio **28 / 30**. Todo dentro del ruido de
+  26 / 27 y 28 / 30: con Claude estos niveles ya estaban cerca del techo. Lo que queda: turnos
+  en pasado y una oración larga (A1); una reformulación y una respuesta que sólo acusan recibo
+  («No problem, Laura.») (A2).
 
 ## Alcance y limitaciones
 
 - **Registro de A1 y A2: una corrida del banco por fila y un solo juez.** Diferencias de 2 o 3
   respuestas entre filas están dentro del ruido; la de A2 (40 → 46) y el patrón de fallos de A1
   sí se repiten.
-- **La batería de A1 y A2 no se volvió a correr con la redacción llana activa.**
 
 - **Una sola corrida del banco por variante:** la diferencia de SC-006 en B1 (88 % contra 100 %)
   son 2 preguntas de 16; no alcanza para atribuirla al prompt.

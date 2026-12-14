@@ -24,6 +24,8 @@ const BASIC_RULES: readonly Rule[] = [
   [/\bbig move\b/gi, "big change"],
   [/\bcool stuff\b/gi, "good things"],
   [/\btake away from\b/gi, "learn from"],
+  // Palabra B2 que la batería de A2 repite en «pedir ayuda» con modelos grandes.
+  [/\bfrustrating\b/gi, "hard"],
 ];
 
 /** Sólo A1: presente perfecto y vocabulario que A2 ya maneja. */

@@ -16,6 +16,7 @@ describe("plainWordingFor — redacción llana para los niveles iniciales", () =
     ["I hear you. The weather is nice today.", "I understand. The weather is nice today."],
     ["See you around, Raul.", "See you later, Raul."],
     ["That is a big move for a payments service.", "That is a big change for a payments service."],
+    ["Okay, a failed test is frustrating, but we can look at it together.", "Okay, a failed test is hard, but we can look at it together."],
   ])("A2: «%s»", (reply, plain) => {
     expect(plainWordingFor("A2", reply)).toBe(plain);
     expect(checkA2Reply(plain).violations).toEqual([]);
