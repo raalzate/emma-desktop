@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Envoltorio compartido de las seis subrutas de Práctica (H6, #199): la
+ * Envoltorio compartido de las subrutas de Práctica (H6, #199): la
  * guarda de perfil incompleto, el shell y la cabecera son los mismos en
  * todas; cada subruta sólo aporta su título y el componente de la sección.
  */
@@ -20,10 +20,12 @@ const BACK_TO_PRACTICE: PageHeaderBack = { href: "/practice", label: "Practice" 
 
 interface Props {
   title: string;
+  /** "none" en la sección que ya ES el chat de apoyo (#394). */
+  tutorChat?: "floating" | "none";
   children: (runtime: EmmaRuntime) => ReactNode;
 }
 
-export function PracticeRouteShell({ title, children }: Props) {
+export function PracticeRouteShell({ title, tutorChat = "floating", children }: Props) {
   const { runtime, profile, ready } = useEmma();
   const router = useRouter();
 
@@ -39,7 +41,9 @@ export function PracticeRouteShell({ title, children }: Props) {
       <PageHeader title={title} back={BACK_TO_PRACTICE} />
       <CardEnter className="mx-auto w-full max-w-6xl space-y-6 p-6">{children(runtime)}</CardEnter>
       {/* #357 (T8): EMMA a mano en toda la práctica, para traducir o explicar. */}
-      <FloatingTutorChat ask={(q, history) => runtime.askTutor(q, profile.englishLevel, history)} />
+      {tutorChat === "floating" && (
+        <FloatingTutorChat ask={(q, history) => runtime.askTutor(q, profile.englishLevel, history)} />
+      )}
     </AppShell>
   );
 }

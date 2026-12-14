@@ -26,6 +26,8 @@ const PRACTICE_SECTIONS = [
   { href: "/practice/pronunciation", label: "Pronunciation" },
   { href: "/practice/plan", label: "Study plan" },
   { href: "/practice/challenges", label: "Challenges" },
+  // #394: el chat de apoyo, antes sólo una burbuja flotante.
+  { href: "/practice/chat", label: "Ask EMMA" },
 ] as const;
 
 const NAV_ITEMS = [
@@ -42,7 +44,7 @@ function esActivo(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Submenú de las cinco secciones de Práctica, visible sólo bajo /practice. */
+/** Submenú de las secciones de Práctica, visible sólo bajo /practice. */
 function PracticeSubNav({ pathname }: { pathname: string }) {
   if (!esActivo(pathname, "/practice")) return null;
   return (
@@ -60,7 +62,9 @@ function PracticeSubNav({ pathname }: { pathname: string }) {
                     ? "Pares mínimos y shadowing: escuchá, distinguí y repetí"
                     : href === "/practice/plan"
                       ? "Tu plan de estudio semana a semana"
-                      : "Retos de escritura para cerrar cada unidad"
+                      : href === "/practice/challenges"
+                        ? "Retos de escritura para cerrar cada unidad"
+                        : "Pregúntale a EMMA: que te traduzca o te explique algo"
             }
             className={cn(
               "block rounded-md px-2 py-1 text-sm transition-colors",
