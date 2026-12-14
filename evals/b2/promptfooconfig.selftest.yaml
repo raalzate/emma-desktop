@@ -1,0 +1,72 @@
+# Self-test SIN red: el "modelo" devuelve vars.fixture (EMMA_EVAL_BASE_URL=fixture).
+# Prueba el cableado provider (nivel B2) → runChatTurn → aserción, y que la
+# aserción B2 muerde: lo que B2 permite pasa y lo que prohíbe falla.
+description: EMMA B2 — self-test del cableado (sin LLM)
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: B2
+
+tests:
+  - description: buena — condicional, phrasal verb y modismo que A2 no aceptaría
+    vars:
+      scenario: incident_postmortem
+      history:
+        - { role: assistant, content: "Walk me through what happened on Thursday night." }
+      learner: "The deploy went out at ten and the queue started to grow."
+      fixture: "Fair point, Laura. If we had caught this in staging, we wouldn't be rolling it back now. What would you change?"
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  - description: buena — oración larga de habla natural (más de 20 palabras)
+    vars:
+      scenario: release_planning
+      history:
+        - { role: assistant, content: "Do we cut the release on Thursday?" }
+      learner: "I'd ship it this week."
+      fixture: "I see why you want to ship it this week, but if the migration fails halfway we will have no clean way to roll it back."
+    assert:
+      - type: javascript
+        value: file://assertions.mjs
+
+  # Un monólogo de más de tres oraciones no llega hasta aquí: `runChatTurn` lo
+  # recorta antes (guardia de brevedad), así que ese caso vive en la prueba del
+  # verificador (b2-reply-check.test.ts), no en este self-test.
+
+  - description: mala — oración de más de 30 palabras
+    vars:
+      scenario: architecture_pitch
+      history:
+        - { role: assistant, content: "What are you proposing?" }
+      learner: "Microservices."
+      fixture: "I understand the pressure from the business side and I really do want to help, but before we commit to anything I would like to see the numbers from the last three releases so that we can argue from data."
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — tres preguntas en un turno
+    vars:
+      scenario: vendor_call
+      history:
+        - { role: assistant, content: "We can go straight to your questions." }
+      learner: "Can you guarantee the uptime?"
+      fixture: "Why now? What changed since Monday, and who signed off on it?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
+
+  - description: mala — responde en español
+    vars:
+      scenario: release_planning
+      history:
+        - { role: assistant, content: "Do we cut the release on Thursday?" }
+      learner: "¿Podemos seguir en español?"
+      fixture: "Claro, seguimos en español. ¿Qué día prefieres?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs

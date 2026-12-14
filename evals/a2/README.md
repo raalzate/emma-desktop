@@ -15,11 +15,14 @@ caso de uso real `runChatTurn`.
 ## Aserciones
 
 - **`a2-deterministic`**: `checkA2Reply` (`src/domain/cefr/a2-reply-check.ts`, con
-  su prueba). Como máximo 3 oraciones de hasta **20** palabras, solo inglés, sin
+  su prueba). Como máximo 3 oraciones de hasta **20** palabras y una sola pregunta
+  (una doble pegada con «and» cuenta dos), solo inglés, sin
   modismos de oficina, sin revelarse IA y sin corregir al aprendiz. A diferencia de
   A1, **tolera phrasal verbs comunes** («set up», «look into»): A2 sólo prohíbe
   modismos.
-- **`a2-comprehensible`**: un juez LLM revisa si un aprendiz elemental lo entiende.
+- **`a2-comprehensible`**: un juez LLM revisa si un aprendiz elemental lo entiende;
+  el vocabulario de trabajo del aprendiz («standup», «sprint», «blocker») cuenta
+  como conocido.
 
 Los 10 casos cubren lo que distingue a A2: conversar en pasado (fin de semana,
 standup), planes en futuro (vacaciones), comparar tecnologías, armar documentación
@@ -32,7 +35,7 @@ si se pierde, seguir en inglés si piden español, no romper personaje).
 pnpm eval:a2:selftest                                 # sin red: cableado + la aserción muerde
 pnpm eval:a2 -- --grader openai:chat:gpt-4.1-mini     # escena con Gemma en Ollama
 pnpm eval:a2:claude                                   # escena y juez con Claude (ANTHROPIC_API_KEY)
-pnpm eval:a2:claude-code                              # escena y juez con tu sesión de Claude Code, sin API key
+pnpm eval:a2:claude-code -- --repeat 3                # con tu sesión de Claude Code, 3 corridas por caso
 npx promptfoo@0.123.1 view
 ```
 
@@ -49,4 +52,16 @@ funcionan igual que en `evals/a1/README.md`.
   pregunta por turno. Se corrigieron dos casos mal planteados (la escena de
   documentación pide BLUF a propósito; exigir «payment» sobraba). Resultado: 10/10.
   A1 con el mismo cambio: 4/9 → 5/9 (sin regresión). Una sola corrida por
-  variante; no está medido contra Gemma local.
+  variante. En Gemma local (banco de simulación): 65 de 65 respuestas cumplían el
+  verificador de entonces.
+- **2026-12-14, mismo montaje:** repetida sin cambios dio **7/10**: el 10/10 era
+  una corrida con suerte. Fallos: pregunta doble pegada con «and», una oración de
+  23 palabras, «blockers» reprobado por la rúbrica y «frustrating». Arreglo:
+  verificador con una pregunta por turno, prompt que prohíbe pegar dos preguntas y
+  rúbrica que acepta el vocabulario de trabajo. Resultado con 3 corridas por caso:
+  **28/30** (una reformulación que no reformuló y «frustrating», palabra B2 que
+  sigue apareciendo en «pedir ayuda»).
+- **2026-12-14, Gemma local (banco de simulación):** 8 conversaciones, 40 turnos:
+  **48 de 48** respuestas cumplen `checkA2Reply` (mediana 6 palabras por oración,
+  máximo 12). Las mismas escenas en el banco del 04/12: 41 de 42 (una pregunta doble).
+

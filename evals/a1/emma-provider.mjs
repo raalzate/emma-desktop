@@ -1,6 +1,6 @@
 /**
- * Provider de promptfoo: un turno de escena de EMMA para un aprendiz de nivel
- * básico (A1 por defecto; `config.level: A2` lo usa la suite de `evals/a2/`).
+ * Provider de promptfoo: un turno de escena de EMMA para un aprendiz de un
+ * nivel CEFR (A1 por defecto; `config.level` lo fijan `evals/a2/` y `evals/b2/`).
  *
  * Arma el system con `buildSimulationPrompt` (nivel del aprendiz) y corre el caso de uso
  * real `runChatTurn` — limpieza, guardias y reintentos incluidos — con un
@@ -27,6 +27,7 @@ import {
   buildSimulationPrompt,
   checkA1Reply,
   checkA2Reply,
+  checkB2Reply,
   DEFAULT_CHAT_SETTINGS,
   emptyProfile,
   getScenario,
@@ -34,7 +35,7 @@ import {
   runChatTurn,
 } from "./.build/emma-lib.mjs";
 
-const CHECKS = { A1: checkA1Reply, A2: checkA2Reply };
+const CHECKS = { A1: checkA1Reply, A2: checkA2Reply, B2: checkB2Reply };
 const LEARNER = { name: "Laura", role: "Junior developer", techStack: "Java, Spring" };
 
 const DEFAULT_MODELS = { anthropic: "claude-opus-5", "claude-code": "sonnet" };
@@ -115,7 +116,7 @@ function fixtureLlm(vars) {
 export default class EmmaLevelProvider {
   constructor(options) {
     const level = String(options?.config?.level ?? "A1");
-    if (!CHECKS[level]) throw new Error(`nivel sin verificador: ${level} (válidos: A1, A2)`);
+    if (!CHECKS[level]) throw new Error(`nivel sin verificador: ${level} (válidos: ${Object.keys(CHECKS).join(", ")})`);
     this.level = level;
   }
 

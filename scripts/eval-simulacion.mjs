@@ -208,6 +208,29 @@ function goto(route) {
   return `if (window.next?.router?.push) { window.next.router.push(${JSON.stringify(route)}); } else { location.href = ${JSON.stringify(APP_ORIGIN)} + ${JSON.stringify(route)}; } return 1;`;
 }
 
+/** Ajustes de IA que tenía el perfil antes del banco (`undefined`: aún sin leer). */
+let savedAi;
+
+/**
+ * Devuelve los ajustes de IA del perfil. Si la app ya no responde no hay cómo
+ * escribirlos: se avisa con el valor original para restaurarlo a mano.
+ */
+async function restoreAiSettings(page) {
+  if (savedAi === undefined) return;
+  try {
+    await page.evaluate(
+      `
+      const v = ${JSON.stringify(savedAi)};
+      if (v === null) localStorage.removeItem("ai_remote_settings");
+      else localStorage.setItem("ai_remote_settings", v);
+      return 1;`,
+      15_000,
+    );
+  } catch {
+    console.error(`\n⚠ No pude devolver los ajustes de IA: quedaron en modo local. Valor original de "ai_remote_settings": ${savedAi}`);
+  }
+}
+
 async function openScene(page, scenario) {
   // Sólo en el store aislado: las lecciones de la escena anterior bloquean la
   // siguiente («Finish your pending lessons…»). Nunca toca un store real.
@@ -218,10 +241,14 @@ async function openScene(page, scenario) {
   await sleep(4000);
   // El ajuste vive en el localStorage del renderer: se fija explícito en cada
   // escena (ya con el origen de la app cargado) para que la medición diga qué midió.
+  // `mode: "local"` va siempre: ese localStorage es el del perfil real de Electron,
+  // y con el modo remoto elegido ahí el banco medía la nube rotulándola «Gemma local».
+  // Se guardan una vez los ajustes del perfil real para devolverlos al terminar.
+  if (savedAi === undefined) savedAi = await page.evaluate(`return localStorage.getItem("ai_remote_settings");`);
   await page.evaluate(`
     const k = "ai_remote_settings";
     const cur = JSON.parse(localStorage.getItem(k) || "{}");
-    localStorage.setItem(k, JSON.stringify({ ...cur, replyInCloud: ${REPLY_IN_CLOUD} }));
+    localStorage.setItem(k, JSON.stringify({ ...cur, mode: "local", replyInCloud: ${REPLY_IN_CLOUD} }));
     return 1;`);
   // El cronómetro de «escena lista» arranca al navegar (o al pulsar «New chat»,
   // que reinicia la escena): antes arrancaba después de esperas fijas y
@@ -329,9 +356,16 @@ async function main() {
       abandoned.push({ scenario, profile, error: err.message });
       console.log(`DESCARTADA: ${err.message}`);
       page.close();
-      page = await connect();
+      try {
+        page = await connect();
+      } catch (reconnectErr) {
+        // La app murió: se avisa de los ajustes sin devolver antes de abortar.
+        await restoreAiSettings(page);
+        throw reconnectErr;
+      }
     }
   }
+  await restoreAiSettings(page);
   page.close();
   const summary = summarize(conversations);
   const date = new Date().toISOString();
@@ -345,6 +379,22 @@ async function main() {
   fs.writeFileSync(path.join(OUT, `simulacion-${stamp}.md`), mdFull);
   console.log(`\n${md}\nReporte: ${path.relative(REPO_ROOT, path.join(OUT, `simulacion-${stamp}.md`))}`);
   if (STRICT && Object.values(summary.pass).some((p) => !p)) process.exitCode = 1;
+}
+
+// Corte desde afuera (Ctrl+C, kill): sin esto el perfil quedaba en modo local y
+// la app de prueba seguía abierta.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, async () => {
+    try {
+      const page = await connect();
+      await restoreAiSettings(page);
+      page.close();
+    } catch {
+      if (savedAi !== undefined) console.error(`\n⚠ Ajustes de IA sin devolver. Valor original de "ai_remote_settings": ${savedAi}`);
+    }
+    cleanup();
+    process.exit(130);
+  });
 }
 
 main()

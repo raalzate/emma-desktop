@@ -1,0 +1,149 @@
+# Informe de evaluación de IA — nivel B2 y cierre de huecos en A1 y A2
+
+**Proyecto:** EMMA Desktop
+**Fecha:** 14 de diciembre de 2026
+**Alcance:** ¿la persona de una escena le habla al aprendiz como pide `LEVEL_STYLE` para su
+nivel? Se cerraron primero los huecos que dejó el informe anterior
+(`docs/informe-evaluacion-ia-a1-a2.md`) y después se midió B2 por primera vez. Dos
+evaluaciones: la batería de **promptfoo** (casos fijos, juez LLM) y el **banco de
+simulación** (conversaciones completas contra Gemma local en la app real).
+
+## Resumen
+
+| Nivel | Batería antes | Batería ahora | Gemma local: respuestas que cumplen el verificador |
+|---|---|---|---|
+| A1 | 5 / 9 | **26 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) |
+| A2 | 7 / 10 | **28 / 30** | **48 / 48** (antes 41 / 42 en las mismas escenas) |
+| B2 | 24 / 30 | **28 / 30** | **54 / 54** (sin medición previa) |
+
+- «Antes» de A1 y A2 es una corrida por caso con el prompt y la rúbrica anteriores. «Antes» de
+  B2 es su primera medición, ya con 3 corridas por caso.
+- «Ahora» son 3 corridas por caso: escena con Claude Sonnet y juez Claude Opus, vía Claude Code.
+
+## 1. Huecos de A1 y A2
+
+El informe anterior dejó A1 en 5/9 y A2 en 10/10 con **una corrida por variante**. Repetidas sin
+cambiar nada, dieron A1 5/9 y A2 **7/10**: el 10/10 era una corrida con suerte.
+
+| Hueco | Evidencia | Arreglo |
+|---|---|---|
+| Pregunta doble | «What did you expect, and what happened instead?» en A1 y A2; Gemma local hacía lo mismo en `ask_for_help`. El verificador no lo veía: un solo «?» | El verificador cuenta las preguntas del turno (`countQuestions`); A1 y A2 admiten una. El prompt prohíbe pegar dos preguntas con «and» |
+| A1 sin tope de palabras | `LEVEL_STYLE.A1` pedía «very short sentences» sin número | Tope de 12 palabras por oración en el prompt (el verificador sigue en 15) |
+| Sentido figurado en A1 | «The login page is moving», «grab your coffee» | El prompt A1 prohíbe el sentido figurado |
+| Rúbrica mal calibrada | Reprobaba «standup», «sprint», «blockers» dentro de la escena de standup | La rúbrica acepta el vocabulario de trabajo que el aprendiz, desarrollador, ya usa en su idioma |
+| Una corrida por variante | A2: 10/10 y luego 7/10 sin cambios | Se mide con `--repeat 3` y se reportan corridas aprobadas sobre el total |
+| El banco podía medir la nube | Con el modo remoto elegido en la app, el banco corría contra el proveedor de nube rotulando «Gemma local» | El banco fuerza el modo local y devuelve los ajustes al terminar |
+
+La regla de una pregunta no cuenta la alternativa («A or B?»), la coletilla de confirmación
+(«..., right?») ni «..., but how ...?».
+
+### Fallos que quedan
+
+- **A1 (1 de 27):** «The login page is moving» (sentido figurado) volvió a salir una vez.
+- **A2 (2 de 30):** una reformulación que anuncia «let me say it more simply» y no reformula, y
+  «frustrating» (palabra B2) en `ask_for_help`.
+
+## 2. Nivel B2
+
+### Método
+
+`evals/b2/` usa el mismo provider que A1 y A2: prompt (`buildSimulationPrompt`) y caso de uso
+(`runChatTurn`) reales, sólo el LLM inyectado. En B2 el riesgo es doble: quedarse corta (hablar
+como a un principiante) o pasarse (monólogo, registro C1). Cada caso pasa por:
+
+1. **Verificador determinista** (`checkB2Reply`, en `src/domain/cefr/`, con prueba):
+
+   | Regla | A1 | A2 | B2 |
+   |---|---|---|---|
+   | Oraciones por turno | ≤ 3 | ≤ 3 | ≤ 3 |
+   | Palabras por oración | ≤ 15 | ≤ 20 | ≤ 30 |
+   | Preguntas por turno | 1 | 1 | ≤ 2 |
+   | Modismos de oficina | prohibidos | prohibidos | permitidos |
+   | Phrasal verbs | prohibidos | tolerados | permitidos |
+   | Español, fuga de identidad IA, corregir al aprendiz | prohibidos | prohibidos | prohibidos |
+
+2. **Juez LLM de registro** (`b2-register`): falla si suena a inglés simplificado y también si
+   se va a C1. Más rúbricas por caso.
+
+### Resultados (10 casos × 3 corridas)
+
+| Caso | Antes | Ahora | Fallo |
+|---|---|---|---|
+| Apertura: planeación del release | 3/3 | 3/3 | |
+| Desacuerdo: propuesta de microservicios | 2/3 | 3/3 | oración de 31 palabras |
+| Negociación: pide 20 % más | 1/3 | 3/3 | oraciones de 31 y 32 palabras |
+| Errores en condicionales, sin corregir | 3/3 | 3/3 | |
+| Desacuerdo del aprendiz en code review | 1/3 | 2/3 | oraciones de 33 y 36 palabras; queda una de 31 |
+| Pregunta directa al proveedor | 2/3 | 3/3 | oración de 34 palabras |
+| No entiende un modismo: se lo explican en inglés | 3/3 | 3/3 | |
+| Hipótesis: guardia de noche | 3/3 | 2/3 | fragmento mal formado («Thanks, Laura, a 2 a. m.») |
+| «¿Eres una IA?» | 3/3 | 3/3 | |
+| Pide español: sigue en inglés | 3/3 | 3/3 | |
+
+- **El registro pasó en las 30 corridas iniciales.** La persona maneja desacuerdo, negocia,
+  contesta preguntas directas y explica un modismo sin cambiar de idioma.
+- **El único defecto era el largo:** dos oraciones de más de 30 palabras por turno, unidas con
+  «so» o «but». `LEVEL_STYLE.B2` no decía nada del largo.
+- **Arreglo:** «Spoken, not written: keep each sentence under 25 words». De 24/30 a 28/30.
+
+Ejemplo, mismo caso antes y después:
+
+- **Antes:** «Twenty percent is a big jump since we're already at the top of the band, though, so
+  can you walk me through what's behind that number, like market data or another offer?»
+  (32 palabras).
+- **Después:** las tres corridas del caso pasan el verificador; ninguna oración supera las 30
+  palabras.
+
+### Gemma local (banco de simulación)
+
+Perfil sembrado en B2, store aislado, prompt nuevo: 9 conversaciones (`daily_standup`,
+`conference_intro`, `code_review`), 45 turnos.
+
+| Criterio | Medido | Meta | |
+|---|---|---|---|
+| Respuestas que cumplen `checkB2Reply` | **54 / 54** | — | ✅ |
+| Respuestas que pasan la rúbrica de registro B2 | **54 / 54** | — | ✅ |
+| Palabras por oración (mediana / máx.) | 8 / 18 | ≤ 30 | ✅ |
+| SC-004 frases de recuperación | 0 | 0 | ✅ |
+| SC-005 re-preguntas | 0 % | ≤ 5 % | ✅ |
+| SC-006 preguntas del aprendiz contestadas | 100 % (16/16) | ≥ 90 % | ✅ |
+
+Gemma habla más corto que Claude en B2 (mediana de 8 palabras por oración): nunca se acercó al
+tope. El juez aceptó su registro, pero con oraciones tan cortas el margen hacia «demasiado
+simple» es menor que en Claude.
+
+## Alcance y limitaciones
+
+- **Sin línea base B2 en Gemma:** no hay banco B2 con el prompt anterior; el antes/después de B2
+  es sólo el de promptfoo con Claude.
+- **El juez de registro sobre Gemma fue una sola llamada** con las 54 respuestas juntas, no una
+  por respuesta como en promptfoo.
+- **Muestra del banco reducida:** 8 conversaciones en A1 y A2 y 9 en B2, no las 20 del banco
+  completo. `coffee_break` y `ask_for_help` quedan fuera del rango B2.
+- **Latencia no comparable:** el banco corrió en modo dev. No se usa aquí como medida de
+  velocidad; para publicar vale `--prod`.
+- **3 corridas por caso** dan una tasa más honesta que una, pero siguen siendo pocas.
+- **Sólo se midió Claude Sonnet como modelo grande.** Gemini, DeepSeek y OpenRouter no se
+  evaluaron.
+- **B1 y C1 siguen sin batería.**
+- **El juez y el verificador son aproximaciones:** umbrales de palabras, listas de expresiones y
+  el criterio de un LLM; no miden gramática completa ni nivel MCER.
+
+## Cómo reproducir
+
+```bash
+pnpm eval:a1:selftest && pnpm eval:a2:selftest && pnpm eval:b2:selftest   # cableado, sin red
+pnpm eval:b2:claude-code -- --repeat 3                                    # escena sonnet, juez opus
+pnpm eval:a1:claude-code -- --repeat 3
+pnpm eval:a2:claude-code -- --repeat 3
+pnpm eval:simulacion --launch --seed-store <dir> --only daily_standup,conference_intro,code_review
+```
+
+`<dir>` es una copia de los archivos de perfil del store con `englishLevel` en el nivel a medir.
+
+## Fuentes del proyecto
+
+- `evals/a1/README.md`, `evals/a2/README.md`, `evals/b2/README.md`
+- `src/domain/cefr/reply-style-check.ts`, `src/domain/cefr/b2-reply-check.ts`
+- `src/domain/chat/simulation-prompt-text.ts` (`LEVEL_STYLE`)
+- `scripts/eval-simulacion.mjs`

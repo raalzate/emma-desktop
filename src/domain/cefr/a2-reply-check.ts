@@ -15,6 +15,7 @@ import {
 export const A2_RULES: ReplyStyleRules = {
   maxSentences: 3,
   maxWordsPerSentence: 20,
+  maxQuestions: 1,
   forbiddenExpressions: OFFICE_IDIOMS,
 };
 

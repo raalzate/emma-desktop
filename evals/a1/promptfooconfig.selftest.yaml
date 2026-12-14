@@ -53,3 +53,14 @@ tests:
     assert:
       - type: not-javascript
         value: file://assertions.mjs
+
+  - description: mala — dos preguntas pegadas con «and»
+    vars:
+      scenario: ask_for_help
+      history:
+        - { role: assistant, content: "Hi Laura, do you need something?" }
+      learner: "the test fail."
+      fixture: "Okay, we can fix it. What did you expect, and what happened instead?"
+    assert:
+      - type: not-javascript
+        value: file://assertions.mjs
