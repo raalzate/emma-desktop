@@ -46,7 +46,7 @@ patrón de escalado de IA (router local/remoto).
 - **IA local: Gemma 4 (`.litertlm`) vía `@litert-lm/core` en el renderer (WebGPU)** —
   modelos descargados a `userData/models/litert`, servidos por el protocolo
   `litert-model://`.
-- **IA remota (híbrida, opcional): Gemini / OpenAI / Anthropic** — llaves cifradas
+- **IA remota (híbrida, opcional): Gemini / OpenAI / Anthropic / DeepSeek / OpenRouter** — llaves cifradas
   con `safeStorage` en el proceso main; llamadas por `fetch` (sin SDKs).
 - **STT: Whisper vía `@huggingface/transformers`** en el renderer (reemplaza a
   faster-whisper).

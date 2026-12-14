@@ -143,3 +143,70 @@ describe("Gemini sin razonamiento para el diálogo (#353)", () => {
     expect(JSON.parse(String(init.body)).generationConfig).toBeUndefined();
   });
 });
+
+// #393: DeepSeek y OpenRouter hablan el API de OpenAI; cambian la base, la
+// verificación de la llave y la forma del id de modelo.
+describe('DeepSeek y OpenRouter (#393)', () => {
+  it('DeepSeek genera contra su base con Bearer y sin razonamiento', () => {
+    const { url, init } = buildGenerateRequest('deepseek', 'k', 'deepseek-flash', 'hi', 'sys');
+    expect(url).toBe('https://api.deepseek.com/chat/completions');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer k');
+    const body = JSON.parse(init.body as string);
+    expect(body.model).toBe('deepseek-flash');
+    expect(body.messages).toEqual([{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }]);
+    // Razona por defecto: una línea de diálogo no lo necesita (mismo motivo que #353).
+    expect(body.thinking).toEqual({ type: 'disabled' });
+  });
+
+  it('OpenRouter genera contra su base con Bearer y el modelo con barra', () => {
+    const { url, init } = buildGenerateRequest('openrouter', 'k', 'openai/gpt-5-mini', 'hi');
+    expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer k');
+    const body = JSON.parse(init.body as string);
+    expect(body.model).toBe('openai/gpt-5-mini');
+    expect(body.thinking).toBeUndefined();
+  });
+
+  it('OpenAI no recibe el parámetro de razonamiento de DeepSeek', () => {
+    const { init } = buildGenerateRequest('openai', 'k', 'gpt-4o-mini', 'hi');
+    expect(JSON.parse(init.body as string).thinking).toBeUndefined();
+  });
+
+  it('la llave se verifica en un endpoint que la exige', () => {
+    expect(buildVerifyRequest('deepseek', 'k').url).toBe('https://api.deepseek.com/models');
+    // El listado de modelos de OpenRouter es público: no valida nada.
+    expect(buildVerifyRequest('openrouter', 'k').url).toBe('https://openrouter.ai/api/v1/key');
+    expect((buildVerifyRequest('openrouter', 'k').init.headers as Record<string, string>).authorization).toBe('Bearer k');
+  });
+
+  it('leen la respuesta con la forma de OpenAI', () => {
+    const data = { choices: [{ message: { content: ' hola ' } }] };
+    expect(parseGenerateResponse('deepseek', data)).toBe('hola');
+    expect(parseGenerateResponse('openrouter', data)).toBe('hola');
+  });
+
+  it('los errores nombran al proveedor; 402 dice que falta crédito', () => {
+    expect(describeRemoteError('deepseek', 401)).toMatch(/DeepSeek.*key/i);
+    expect(describeRemoteError('openrouter', 402)).toMatch(/OpenRouter.*credit/i);
+    expect(describeRemoteError('openrouter', 429)).not.toContain('gemini');
+  });
+
+  it('el borde IPC acepta ambos proveedores', () => {
+    expect(parseKeySetArgs('deepseek', 'k').provider).toBe('deepseek');
+    expect(parseKeySetArgs('openrouter', 'k').provider).toBe('openrouter');
+  });
+
+  it('sólo OpenRouter admite ids con proveedor/modelo:variante', () => {
+    for (const model of ['openrouter/free', 'google/gemma-4-26b-a4b-it:free', '~deepseek/deepseek-flash-latest']) {
+      expect(parseRemoteGenerateArgs({ provider: 'openrouter', model, prompt: 'hi' }).model).toBe(model);
+    }
+    expect(() => parseRemoteGenerateArgs({ provider: 'openai', model: 'openai/gpt-5-mini', prompt: 'hi' })).toThrow();
+    expect(() => parseRemoteGenerateArgs({ provider: 'gemini', model: 'a/b', prompt: 'hi' })).toThrow();
+  });
+
+  it('ni en OpenRouter el modelo puede traer rutas raras', () => {
+    for (const model of ['../x', 'a/b/c', 'a//b', 'a/b?x=1', 'a b', '/a']) {
+      expect(() => parseRemoteGenerateArgs({ provider: 'openrouter', model, prompt: 'hi' }), model).toThrow();
+    }
+  });
+});
