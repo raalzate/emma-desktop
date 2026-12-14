@@ -277,6 +277,13 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
     expect(prompt).toMatch(/everyday professional vocabulary/i);
   });
 
+  // #405: en la primera batería de C1 la persona anunciaba «I'll keep it simple».
+  it("C1 prohíbe simplificar y mantiene el turno hablado", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "C1" });
+    expect(prompt).toMatch(/never simplify/i);
+    expect(prompt).toMatch(/under 30 words/i);
+  });
+
   // #402: Gemma local, registro A1 31/48 y A2 40/48: «got it», «hot topic»,
   // «tricky», «on your mind». Nombrar el ejemplo pesa más que prohibir en general.
   it.each(["A1", "A2"] as const)("%s nombra los coloquialismos que el modelo local usaba", (level) => {

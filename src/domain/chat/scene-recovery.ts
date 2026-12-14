@@ -10,20 +10,32 @@
  * turno sin re-preguntar ni declarar amnesia, en cualquier escena. Dominio puro.
  */
 
+/** Habla natural: desde B1 la persona no simplifica. */
+const NATURAL: readonly string[] = [
+  "Got it. Tell me a bit more about that.",
+  "Okay, I see. Go on.",
+  "Right, that makes sense. What else?",
+];
+
 /**
- * Inglés de principiante a propósito (#402): la frase es la misma para todos
- * los niveles y un A1 también la recibe. «Got it», «a bit» o «Go on» no pasan
- * su verificador; una línea llana suena natural en cualquier nivel.
- * El banco las cuenta como recuperación (`scripts/eval-simulacion-metricas.mjs`).
+ * Inglés de principiante (#402): «Got it», «a bit» o «Go on» no pasan el
+ * verificador de A1. Sólo para A1 y A2: en B1 o B2 esta versión suena a libro
+ * de texto y el juez de registro la reprobó (#405).
  */
-export const CONTINUATIONS: readonly string[] = [
+const PLAIN: readonly string[] = [
   "Okay. Tell me more, please.",
   "I see. Please continue.",
   "Okay. What else?",
 ];
 
-/** Continuación que NO repite el último turno de la persona. */
-export function neutralContinuation(lastAssistantTurn: string): string {
+const PLAIN_LEVELS = new Set(["A1", "A2"]);
+
+/** Todas las continuaciones: el banco las cuenta como recuperación. */
+export const ALL_CONTINUATIONS: readonly string[] = [...NATURAL, ...PLAIN];
+
+/** Continuación que NO repite el último turno de la persona, al nivel del aprendiz. */
+export function neutralContinuation(lastAssistantTurn: string, level?: string): string {
+  const lines = level !== undefined && PLAIN_LEVELS.has(level) ? PLAIN : NATURAL;
   const last = lastAssistantTurn.trim();
-  return CONTINUATIONS.find((c) => c !== last) ?? CONTINUATIONS[0];
+  return lines.find((c) => c !== last) ?? lines[0];
 }

@@ -19,6 +19,8 @@ export interface RunKickoffArgs {
   learnerName?: string;
   /** Ajuste final de redacción (ver `RunChatTurnArgs.rewriteReply`). */
   rewriteReply?: (reply: string) => string;
+  /** Reintento de estilo (ver `RunChatTurnArgs.styleRetry`). */
+  styleRetry?: (reply: string) => string | null;
   onToken?: (chunk: string) => void;
 }
 
@@ -31,6 +33,7 @@ export async function runKickoff(args: RunKickoffArgs): Promise<string> {
     userMessage: kickoffCue(args.learnerName),
     sessionId: args.sessionId,
     rewriteReply: args.rewriteReply,
+    styleRetry: args.styleRetry,
     onToken: args.onToken,
   });
   return text.trim();

@@ -27,6 +27,14 @@ describe("plainWordingFor — redacción llana para los niveles iniciales", () =
     ["That is a common issue. What specific help do you need from me?", "That is a common issue. What help do you need from me?"],
     ["I am tired too. The staging deployment was tough.", "I am tired too. The staging deployment was hard."],
     ["Okay, Raul. Let me know what you find out.", "Okay, Raul. Tell me what you find."],
+    // #405: redacción del modelo local que el juez reprobó en A1.
+    ["Nice to meet you too, Raul. Which talk brought you here today?", "Nice to meet you too, Raul. Which talk do you want to see today?"],
+    ["Serverless is huge right now. Who do you want to meet here?", "Serverless is very popular right now. Who do you want to meet here?"],
+    ["Serverless is a big thing right now.", "Serverless is very popular right now."],
+    ["A timeout error points to a network issue.", "A timeout error can be a network issue."],
+    ["Yes, let's connect on LinkedIn. I look forward to seeing your work.", "Yes, let's connect on LinkedIn. I want to see your work."],
+    ["Hi Raul! Ready for our daily standup? Let's keep this quick.", "Hi Raul! Ready for our daily standup? This is a short meeting."],
+    ["It sounds like you are building some serious stuff.", "I think you are building some important things."],
   ])("A1 además: «%s»", (reply, plain) => {
     expect(plainWordingFor("A1", reply)).toBe(plain);
     expect(checkA1Reply(plain).violations).toEqual([]);

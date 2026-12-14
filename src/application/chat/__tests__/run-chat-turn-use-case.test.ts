@@ -450,3 +450,68 @@ describe("runChatTurn — rewriteReply", () => {
   });
 });
 
+// #405: reintento de estilo. A diferencia de `validateReply`, una respuesta que
+// no cabe en el nivel sigue siendo una respuesta válida: nunca cae en la
+// frase de recuperación.
+describe("runChatTurn — styleRetry", () => {
+  const base = { system: "system", history: [], userMessage: "I work on the login page." };
+  const tooHard = (r: string): string | null => (/huge/.test(r) ? "\n\nUse plain words." : null);
+
+  it("si la respuesta cumple no hay segunda llamada", async () => {
+    const llm = vi.fn<LlmGenerate>(async () => "Nice. What do you do today?");
+    const reply = await runChatTurn({ llm, ...base, styleRetry: tooHard });
+    expect(reply).toBe("Nice. What do you do today?");
+    expect(llm).toHaveBeenCalledTimes(1);
+  });
+
+  it("si no cumple, reintenta con la indicación y se queda con la que cumple", async () => {
+    const prompts: string[] = [];
+    const llm: LlmGenerate = async ({ prompt }) => {
+      prompts.push(prompt);
+      return prompts.length === 1 ? "Serverless is huge right now." : "Many people use serverless now.";
+    };
+    const reply = await runChatTurn({ llm, ...base, styleRetry: tooHard });
+    expect(reply).toBe("Many people use serverless now.");
+    expect(prompts[1]).toContain("Use plain words.");
+  });
+
+  it("si el reintento tampoco cumple, conserva la primera: no hay frase de recuperación", async () => {
+    const llm: LlmGenerate = async () => "Serverless is huge right now.";
+    const reply = await runChatTurn({ llm, ...base, styleRetry: tooHard });
+    expect(reply).toBe("Serverless is huge right now.");
+  });
+
+  it("si el reintento sale inválido, conserva la primera", async () => {
+    let n = 0;
+    const llm: LlmGenerate = async () => (++n === 1 ? "Serverless is huge right now." : "");
+    const reply = await runChatTurn({ llm, ...base, styleRetry: tooHard });
+    expect(reply).toBe("Serverless is huge right now.");
+  });
+
+  it("el reintento de estilo no transmite tokens a la burbuja", async () => {
+    const seen: string[] = [];
+    let n = 0;
+    const llm: LlmGenerate = async ({ onToken }) => {
+      const text = ++n === 1 ? "Serverless is huge right now. " : "Many people use serverless now. ";
+      onToken?.(text);
+      return text;
+    };
+    await runChatTurn({ llm, ...base, styleRetry: tooHard, onToken: (c) => seen.push(c) });
+    expect(seen.join("")).not.toContain("Many people");
+  });
+});
+
+// #405: la frase de recuperación sigue el nivel del aprendiz.
+describe("runChatTurn — recuperación por nivel", () => {
+  const args = { system: "system", history: [], userMessage: "I work on the login page.", validateReply: () => false };
+  const llm: LlmGenerate = async () => "Nice. What do you do today?";
+
+  it("A1 recibe la versión llana", async () => {
+    expect(await runChatTurn({ llm, ...args, learnerLevel: "A1" })).toBe("Okay. Tell me more, please.");
+  });
+
+  it("B2 recibe la versión natural", async () => {
+    expect(await runChatTurn({ llm, ...args, learnerLevel: "B2" })).toBe("Got it. Tell me a bit more about that.");
+  });
+});
+

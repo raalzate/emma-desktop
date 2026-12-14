@@ -103,3 +103,7 @@ carpeta del config).
   del modelo («Which talk brought you here?», «huge right now», «points to»).
   Batería con Claude: 24/27 tras el cambio de prompt y **25/27** con la redacción
   llana activa (dos veredictos del juez: turno en pasado y una oración larga).
+- **2026-12-14, reintento de estilo y más redacción llana (#405):** Gemma local,
+  registro **42 de 48** (antes 35), verificador 48 de 48; el reintento se usó 2
+  veces. Quedan palabras sueltas («contract», «factor», «solid», «trails»).
+  Batería con Claude: 24/27 (tres veredictos del juez sobre pasado simple).

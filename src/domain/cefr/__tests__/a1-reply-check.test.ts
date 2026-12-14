@@ -78,4 +78,14 @@ describe("a1-reply-check — ¿la respuesta de la persona es apta para un A1?", 
   it("no confunde palabras que contienen el coloquialismo", () => {
     expect(checkA1Reply("I forgot it at home. Do you have it?").ok).toBe(true);
   });
+
+  // #405: lo que el reemplazo no puede arreglar solo dispara el reintento.
+  it.each([
+    "That is a big blocker. What workaround did you try?",
+    "The network is a possibility. What do you do now?",
+    "Let's keep the energy high for the demo.",
+    "Here is an overview of the plan.",
+  ])("marca «%s» como por encima del nivel", (reply) => {
+    expect(checkA1Reply(reply).violations).toContain("idiom-or-phrasal");
+  });
 });

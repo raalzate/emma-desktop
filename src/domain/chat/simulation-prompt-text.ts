@@ -88,7 +88,8 @@ export const LEVEL_STYLE: Record<CefrLevel, string> = {
     "each sentence under 25 words.",
   C1:
     "Rich, idiomatic, fast-paced English with humour, indirectness, and complex " +
-    "structures; challenge them like a demanding native colleague.",
+    "structures; challenge them like a demanding native colleague. Never simplify " +
+    "or offer to keep it simple. Spoken, not written: each sentence under 30 words.",
 };
 
 /**

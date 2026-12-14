@@ -35,6 +35,14 @@ const A1_RULES: readonly Rule[] = [
   [/\btough\b/gi, "hard"],
   [/\blet me know\b/gi, "tell me"],
   [/\bfind out\b/gi, "find"],
+  // #405: redacción del modelo local que el juez reprobó en A1.
+  [/\bwhich talk brought you here\b/gi, "which talk do you want to see"],
+  [/\bis (?:huge|a big thing)\b/gi, "is very popular"],
+  [/\bpoints to\b/gi, "can be"],
+  [/\blook forward to seeing\b/gi, "want to see"],
+  [/\blet'?s keep this quick\b/gi, "this is a short meeting"],
+  [/\bit sounds like\b/gi, "I think"],
+  [/\bserious stuff\b/gi, "important things"],
 ];
 
 const RULES_BY_LEVEL: Readonly<Record<string, readonly Rule[]>> = {
