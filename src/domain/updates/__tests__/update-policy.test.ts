@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareVersions, isValidVersion, resolveUpdateAction } from "../update-policy";
+import { compareVersions, isValidVersion, resolveInstallMethod, resolveUpdateAction } from "../update-policy";
 
 describe("isValidVersion — guarda de borde sobre lo que llega del feed", () => {
   it("acepta semver x.y.z simple", () => {
@@ -34,10 +34,11 @@ describe("resolveUpdateAction — la decisión es dominio puro", () => {
     expect(resolveUpdateAction({ ...base, platform: "linux" })).toBe("auto");
   });
 
-  it("en macOS con firma ad-hoc sólo se ofrece descarga manual", () => {
-    // Squirrel.Mac se niega a aplicar updates sin firma válida: intentar
-    // auto-instalar en Mac ad-hoc termina en error críptico para el usuario.
-    expect(resolveUpdateAction({ ...base, platform: "darwin" })).toBe("manual");
+  it("en macOS con firma ad-hoc también es auto: la app recambia su bundle (#392)", () => {
+    // Antes era «manual» (abrir la página del release): Squirrel.Mac se niega
+    // a aplicar updates sin firma válida. Sigue sin usarse Squirrel; el cómo
+    // lo decide resolveInstallMethod.
+    expect(resolveUpdateAction({ ...base, platform: "darwin" })).toBe("auto");
   });
 
   it("en macOS FIRMADO la acción pasa a auto sin reescribir nada", () => {
@@ -58,5 +59,21 @@ describe("resolveUpdateAction — la decisión es dominio puro", () => {
     expect(
       resolveUpdateAction({ ...base, platform: "freebsd" as never }),
     ).toBe("manual");
+  });
+});
+
+describe("resolveInstallMethod (#392) — cómo se instala en cada plataforma", () => {
+  it("Windows y Linux usan el updater del instalador", () => {
+    expect(resolveInstallMethod({ platform: "win32", signed: false })).toBe("updater");
+    expect(resolveInstallMethod({ platform: "linux", signed: false })).toBe("updater");
+  });
+
+  it("macOS sin firma real recambia el bundle; firmado usa el updater", () => {
+    expect(resolveInstallMethod({ platform: "darwin", signed: false })).toBe("bundle-swap");
+    expect(resolveInstallMethod({ platform: "darwin", signed: true })).toBe("updater");
+  });
+
+  it("una plataforma desconocida queda en manual", () => {
+    expect(resolveInstallMethod({ platform: "freebsd" as never, signed: false })).toBe("manual");
   });
 });

@@ -4,13 +4,22 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-07 (macOS local, rama `fix/estilo-a2` sobre `main` en `460991d`; 2 904 pruebas)
+- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `feat/update-nubes-ask-emma` sobre `main` en `bc34595`; 2 973 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
-- **Último release publicado:** v0.13.5 (2026-11-26, Latest): el aviso de versión nueva abre
-  Ajustes → System (#388). **v0.13.6 en preparación** (#390): la persona habla a nivel A2
-  (batería promptfoo A2 6/10 → 10/10; 65/65 respuestas de Gemma local cumplen el verificador A2).
+- **v0.14.0 en preparación** (#392, #393, #394): actualización desde la app, DeepSeek y
+  OpenRouter como nubes, y «Ask EMMA» en el submenú de Practice.
+- **Actualización desde la app en macOS, de punta a punta (2026-12-14):** un build empaquetado
+  como 0.13.5 (sin firmar, perfil aislado, fuera de `/Applications`) detectó la 0.13.6 publicada,
+  bajó el `.dmg` (685 MB) a Descargas con progreso, verificó el sha512 contra `latest-mac.yml`,
+  recambió su bundle, se relanzó como 0.13.6 y borró el `.dmg`. Sin verificar: el recambio con la
+  app instalada en `/Applications`, y descargar/instalar en Windows y Linux empaquetados.
+- **DeepSeek y OpenRouter (#393):** peticiones y validación con pruebas; sin probar con una
+  llave real. Endpoints de verificación de llave responden 401 sin llave (comprobado).
+- **Último release publicado:** v0.13.6 (2026-12-07, Latest): la persona habla a nivel A2 (#390;
+  batería promptfoo A2 6/10 → 10/10; 65/65 respuestas de Gemma local cumplen el verificador A2).
+  **v0.13.5 (2026-11-26):** el aviso de versión nueva abre Ajustes → System (#388).
 - **v0.13.2 (2026-11-26, publicada):** primer release con el feed de
   electron-updater (#378; hasta v0.13.1 nunca se publicó), instalador de Windows sin espacios
   (#382) y escena de otro nivel con aviso (#376). Prueba de punta a punta con la 0.13.1
