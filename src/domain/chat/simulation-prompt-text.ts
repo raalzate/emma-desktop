@@ -69,19 +69,21 @@ export function styleExampleFor(level: CefrLevel): string {
 /** Estilo de habla por nivel CEFR — se concatena a la instrucción de complejidad. */
 export const LEVEL_STYLE: Record<CefrLevel, string> = {
   A1:
-    "Very short sentences with high-frequency words, mostly present tense. " +
-    "No idioms or phrasal verbs. If they seem lost, rephrase more simply — " +
-    "never switch to Spanish.",
+    "Very short sentences, each under 12 words, with high-frequency words, mostly " +
+    "present tense. No idioms, phrasal verbs or figurative wording. Ask ONE thing " +
+    "per turn — never join two questions with 'and'. If they seem lost, rephrase " +
+    "more simply — never switch to Spanish.",
   A2:
     "Short sentences, each under 15 words, with everyday vocabulary; simple past " +
     "and future are fine. No idioms or slang ('fair point', 'solid day'); prefer " +
-    "literal wording. One question at a time.",
+    "literal wording. One question at a time — never join two questions with 'and'.",
   B1:
     "Everyday professional vocabulary with varied tenses; an occasional common " +
     "phrasal verb or idiom is fine without explaining it.",
   B2:
     "Natural professional English: conditionals, phrasal verbs, some idioms; " +
-    "expect them to handle disagreement and nuance.",
+    "expect them to handle disagreement and nuance. Spoken, not written: keep " +
+    "each sentence under 25 words.",
   C1:
     "Rich, idiomatic, fast-paced English with humour, indirectness, and complex " +
     "structures; challenge them like a demanding native colleague.",

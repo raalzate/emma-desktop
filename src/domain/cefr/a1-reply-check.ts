@@ -21,6 +21,7 @@ export type A1ReplyCheck = ReplyStyleCheck;
 export const A1_RULES: ReplyStyleRules = {
   maxSentences: 3,
   maxWordsPerSentence: 15,
+  maxQuestions: 1,
   forbiddenExpressions: [...OFFICE_IDIOMS, ...OFFICE_PHRASAL_VERBS],
 };
 

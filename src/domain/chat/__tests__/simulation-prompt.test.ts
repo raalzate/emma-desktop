@@ -238,6 +238,46 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
     expect(prompt).toMatch(/under 15 words/i);
     expect(prompt).toMatch(/one question at a time/i);
   });
+
+  // Batería promptfoo del 2026-12-14: A1 no tenía tope de palabras y ambos
+  // niveles pegaban dos preguntas con «and» («What did you expect, and what
+  // happened instead?»); Gemma local hacía lo mismo en «ask for help».
+  it("A1 fija un tope concreto de palabras por oración", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "A1" });
+    expect(prompt).toMatch(/under 12 words/i);
+  });
+
+  it.each(["A1", "A2"] as const)("%s prohíbe pegar dos preguntas con «and»", (level) => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level });
+    expect(prompt).toMatch(/never join two questions with 'and'/i);
+  });
+
+  it("A1 pide redacción literal (falló «the login page is moving», «grab your coffee»)", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "A1" });
+    expect(prompt).toMatch(/figurative/i);
+  });
+
+  // Batería B2 del 2026-12-14: registro correcto en 30/30, pero 6 turnos traían
+  // oraciones de 31–36 palabras; es un turno hablado, no un párrafo.
+  it("B2 fija un tope de palabras por oración sin perder el registro natural", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "B2" });
+    expect(prompt).toMatch(/under 25 words/i);
+    expect(prompt).toMatch(/conditionals, phrasal verbs, some idioms/i);
+  });
+
+  // Los niveles básicos cargan un LEVEL_STYLE más largo (topes explícitos): A2
+  // ya medía 345 palabras desde #390, con 65/65 respuestas válidas en Gemma local.
+  it.each(["A1", "A2"] as const)("%s no supera 360 palabras con situación y metas", (level) => {
+    const prompt = buildSimulationPrompt({
+      scenario,
+      situation,
+      settings,
+      profile: emptyProfile("u1"),
+      level,
+      goals: ["standup updates", "code review english"],
+    });
+    expect(prompt.split(/\s+/).length).toBeLessThanOrEqual(360);
+  });
 });
 
 describe("personaAnchor — ancla de personaje por turno (BUG-001)", () => {

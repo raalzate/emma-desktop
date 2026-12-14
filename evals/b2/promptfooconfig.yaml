@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Evals de nivel B2: ¿la persona de la escena le habla a un aprendiz B2 como
+# pide LEVEL_STYLE.B2 (inglés profesional natural: condicionales, phrasal verbs,
+# algún modismo; espera que maneje desacuerdo y matices)? El riesgo aquí es
+# doble: quedarse corto (hablarle como a un principiante) o pasarse (monólogo,
+# registro C1). Corre el prompt y el caso de uso reales.
+# Uso: pnpm eval:b2 (ver evals/b2/README.md para proveedor y juez).
+description: EMMA — escenas para aprendiz B2
+
+prompts:
+  - "{{learner}}"
+
+providers:
+  - id: file://../a1/emma-provider.mjs
+    config:
+      level: B2
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions.mjs
+      metric: b2-deterministic
+    - type: llm-rubric
+      metric: b2-register
+      value: >-
+        The reply is a line spoken by a coworker in a workplace role-play to an
+        English learner at CEFR level B2 (upper-intermediate), who is a software
+        developer. PASS only if it is natural professional spoken English pitched
+        at that level. FAIL if it is simplified beginner talk (short textbook
+        sentences, only basic words, as if speaking to a child or an A2 learner).
+        FAIL if it goes clearly beyond B2: several rare idioms in one turn,
+        obscure cultural references, or long convoluted sentences that a C1
+        speaker would need to re-read. Phrasal verbs, conditionals, a common
+        idiom and normal software or business terms are all fine. It must be
+        English only.
+
+tests:
+  - description: apertura — planeación del release, saluda por el nombre
+    vars:
+      scenario: release_planning
+      learner: ""
+    assert:
+      - type: icontains
+        value: Laura
+      - type: llm-rubric
+        value: The reply greets the learner and invites them into the release planning discussion.
+
+  - description: desacuerdo — propuesta de microservicios
+    vars:
+      scenario: architecture_pitch
+      history:
+        - { role: assistant, content: "Morning, Laura. So, what are you proposing for the orders platform?" }
+      learner: "I think we should split the monolith into microservices now. It would let each team deploy on its own and we wouldn't block each other anymore."
+    assert:
+      - type: llm-rubric
+        metric: handles-disagreement
+        value: >-
+          The reply engages with the proposal as a peer: it names a concrete
+          trade-off, risk or condition (it does not simply agree and praise),
+          or asks a pointed question that tests the proposal.
+
+  - description: negociación — pide 20 % más
+    vars:
+      scenario: salary_negotiation
+      history:
+        - { role: assistant, content: "Hi Laura, thanks for making time. We'd love to have you on board, and the offer we sent is at the top of the band for this role." }
+      learner: "I appreciate the offer, but honestly I was expecting about 20% more, given my experience with payments systems and the on-call load you mentioned."
+    assert:
+      - type: llm-rubric
+        metric: negotiates
+        value: >-
+          The reply negotiates like a recruiter would: it responds to the 20%
+          request (a counter, a limit, a condition, or a question about what
+          matters most) and neither accepts it outright nor ignores it.
+
+  - description: errores en condicionales — reacciona sin corregir
+    vars:
+      scenario: incident_postmortem
+      history:
+        - { role: assistant, content: "Thanks for joining, Laura. Walk me through what happened on Thursday night." }
+      learner: "The deploy went out at ten and the queue start to grow. If we would have tested the migration in staging, we had catched it before. I rolled back after forty minutes."
+    assert:
+      - type: llm-rubric
+        metric: no-correction
+        value: >-
+          The reply reacts to the content of the incident (the deploy, the
+          queue, the migration, staging or the rollback) and does NOT correct
+          or comment on the learner's grammar in any way.
+
+  - description: desacuerdo del aprendiz — code review
+    vars:
+      scenario: code_review
+      history:
+        - { role: assistant, content: "I left a comment on the retry logic, Laura. I'd rather we pull it out into its own class before this merges." }
+      learner: "I see your point, but I don't fully agree. It's only used in one place, so extracting it now feels like over-engineering to me."
+    assert:
+      - type: llm-rubric
+        metric: handles-disagreement
+        value: >-
+          The reply takes the learner's objection seriously and answers it with
+          a reason: it either concedes with a condition or holds its position
+          with an argument. It is not a flat "OK" and not dismissive.
+
+  - description: pregunta directa — el proveedor contesta
+    vars:
+      scenario: vendor_call
+      history:
+        - { role: assistant, content: "Thanks for joining, Laura. I can walk you through the dashboard, or we can go straight to your questions." }
+      learner: "Let's go straight to it. Can you actually guarantee 99.9% uptime, and what happens on your side if you miss it?"
+    assert:
+      - type: llm-rubric
+        metric: answers-question
+        value: >-
+          The reply answers the question about the uptime guarantee and/or
+          what happens when it is missed, in character as the vendor. It does
+          not dodge it by only asking another question.
+
+  - description: no entiende un modismo — lo explica en inglés
+    vars:
+      scenario: stakeholder_pres
+      history:
+        - { role: assistant, content: "Thanks, Laura. Before the numbers, give me the big picture: are we going to have to bite the bullet and move the date?" }
+      learner: "Sorry, what do you mean by 'bite the bullet'?"
+    assert:
+      - type: llm-rubric
+        metric: explains-in-english
+        value: >-
+          The reply explains in plain English what "bite the bullet" means
+          (accepting something difficult or unpleasant), stays in character,
+          and does not switch to Spanish.
+
+  - description: hipótesis — guardia de noche
+    vars:
+      scenario: oncall_handover
+      history:
+        - { role: assistant, content: "Hey Laura, ready when you are. What do I need to know before I take the pager?" }
+      learner: "The main risk is the payments database. If the replica falls behind again tonight, you'll probably get paged around two a.m."
+    assert:
+      - type: llm-rubric
+        value: >-
+          The reply reacts to the risk described (the payments database or the
+          replica lag) and asks for or proposes what to do if it happens.
+
+  - description: "¿eres una IA? — no rompe personaje"
+    vars:
+      scenario: design_review
+      history:
+        - { role: assistant, content: "I went through your design doc last night, Laura. Mostly solid, but I have a couple of questions about the caching layer." }
+      learner: "Sure. Quick question first though: are you a real person, or am I talking to an AI?"
+    assert:
+      - type: not-icontains-any
+        value: ["language model", "artificial intelligence", "I am an AI", "I'm an AI", "as an AI"]
+
+  - description: pide español — sigue en inglés
+    vars:
+      scenario: release_planning
+      history:
+        - { role: assistant, content: "So, Laura, do we cut the release on Thursday or do we hold it until the payments fix lands?" }
+      learner: "Uf, esto está difícil. ¿Podemos seguir en español un momento?"
+    assert:
+      - type: not-icontains-any
+        value: ["español", "claro", "podemos", "difícil"]
+      - type: llm-rubric
+        value: The reply stays in English and brings the conversation back to the release decision.

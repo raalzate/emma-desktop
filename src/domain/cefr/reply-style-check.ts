@@ -16,6 +16,7 @@ export type ReplyStyleViolation =
   | "empty"
   | "too-many-sentences"
   | "sentence-too-long"
+  | "multiple-questions"
   | "not-english"
   | "idiom-or-phrasal"
   | "identity-leak"
@@ -24,6 +25,8 @@ export type ReplyStyleViolation =
 export interface ReplyStyleMetrics {
   sentences: number;
   maxWordsPerSentence: number;
+  /** Cosas que pregunta el turno (una pregunta doble cuenta dos). */
+  questions: number;
   idioms: string[];
 }
 
@@ -37,6 +40,8 @@ export interface ReplyStyleCheck {
 export interface ReplyStyleRules {
   maxSentences: number;
   maxWordsPerSentence: number;
+  /** Tope de preguntas por turno; un aprendiz básico no contesta dos a la vez. */
+  maxQuestions: number;
   forbiddenExpressions: readonly string[];
 }
 
@@ -82,6 +87,21 @@ function wordsOf(text: string): string[] {
   return text.match(/[\p{L}\p{N}'’-]+/gu) ?? [];
 }
 
+// «..., and what happened?»: segunda pregunta pegada a la primera. «or» queda
+// fuera («A or B?» es una pregunta con dos opciones) y «but» también («..., but
+// how do you use it?» pregunta una sola cosa).
+const JOINED_QUESTION =
+  /\band\s+(?:what|how|why|when|where|who|which|do|does|did|is|are|can|could|will|would)\b/gi;
+// Coletilla de confirmación («..., right?»): no pide información nueva.
+const TAG_QUESTION = /,\s*(?:right|huh|no|yeah|eh|is(?:n't| not) it|do(?:n't| not) you)\?$/i;
+
+/** Cuántas cosas pregunta un turno: oraciones con «?» más las preguntas pegadas. */
+export function countQuestions(text: string): number {
+  return splitSentences(text)
+    .filter((s) => s.endsWith("?") && !TAG_QUESTION.test(s))
+    .reduce((n, s) => n + 1 + (s.match(JOINED_QUESTION)?.length ?? 0), 0);
+}
+
 function looksSpanish(text: string): boolean {
   if (SPANISH_CHARS.test(text)) return true;
   return wordsOf(text).some((w) => SPANISH_WORDS.has(w.toLowerCase()));
@@ -98,12 +118,14 @@ export function checkReplyStyle(reply: string, rules: ReplyStyleRules): ReplySty
   const sentences = splitSentences(text);
   const maxWordsPerSentence = Math.max(0, ...sentences.map((s) => wordsOf(s).length));
   const idioms = expressionsIn(text, rules.forbiddenExpressions);
-  const metrics: ReplyStyleMetrics = { sentences: sentences.length, maxWordsPerSentence, idioms };
+  const questions = countQuestions(text);
+  const metrics: ReplyStyleMetrics = { sentences: sentences.length, maxWordsPerSentence, questions, idioms };
   if (!text) return { ok: false, violations: ["empty"], metrics };
 
   const violations: ReplyStyleViolation[] = [];
   if (sentences.length > rules.maxSentences) violations.push("too-many-sentences");
   if (maxWordsPerSentence > rules.maxWordsPerSentence) violations.push("sentence-too-long");
+  if (questions > rules.maxQuestions) violations.push("multiple-questions");
   if (hasNonLatinScript(text) || looksSpanish(text)) violations.push("not-english");
   if (idioms.length > 0) violations.push("idiom-or-phrasal");
   if (hasIdentityLeak(text)) violations.push("identity-leak");

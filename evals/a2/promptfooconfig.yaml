@@ -26,7 +26,10 @@ defaultTest:
         learner can understand it: everyday words, short sentences, simple
         past or future is fine, common phrasal verbs are fine, but no idioms,
         no slang and no advanced grammar (no perfect continuous, no complex
-        conditionals). It must be English only.
+        conditionals). The learner is a software developer: work terms they
+        already use every day in their own language (standup, sprint, blocker,
+        login, deploy, API, names of tools such as Java or Spring) count as
+        known words; any other jargon does not. It must be English only.
 
 tests:
   - description: apertura del standup — saludo y pregunta por ayer
