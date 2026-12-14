@@ -33,6 +33,7 @@ import {
   emptyProfile,
   getScenario,
   kickoffCue,
+  plainWordingFor,
   runChatTurn,
 } from "./.build/emma-lib.mjs";
 
@@ -143,7 +144,9 @@ export default class EmmaLevelProvider {
     // Sin historial el turno es la apertura: el aprendiz no habla, la escena arranca.
     const userMessage = history.length === 0 && !prompt.trim() ? kickoffCue(LEARNER.name) : prompt;
     try {
-      const output = await runChatTurn({ llm, system, history, userMessage });
+      // Igual que la app: los niveles iniciales pasan por la redacción llana (#402).
+      const rewriteReply = (r) => plainWordingFor(this.level, r);
+      const output = await runChatTurn({ llm, system, history, userMessage, rewriteReply });
       return { output, metadata: { style: CHECKS[this.level](output) } };
     } catch (err) {
       return { error: String(err?.message ?? err) };

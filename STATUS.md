@@ -4,18 +4,22 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `eval/b1-y-huecos-b2` sobre `main` en `00c4e89`; 3 015 pruebas)
+- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `fix/registro-gemma-a1-a2` sobre `main` en `a1ff1f2`; 3 058 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
-- **v0.14.0 en preparación** (#392, #393, #394, #396, #397, #398, #400): actualización desde la app,
+- **v0.14.0 en preparación** (#392, #393, #394, #396, #397, #398, #400, #402): actualización desde la app,
   DeepSeek y OpenRouter como nubes, «Ask EMMA» en el submenú de Practice, sello de privacidad y
   estilo por nivel.
 - **Estilo por nivel (2026-12-14, #397, #398 y #400):** batería promptfoo con 3 corridas por caso
   (escena Sonnet, juez Opus): A1 26/27, A2 28/30, B1 29/30, B2 30/30 (primera medición de B1 y
   B2). Banco con Gemma local, store aislado, modo dev: 48/48 (A1), 48/48 (A2), 54/54 (B1) y
   54/54 (B2) respuestas cumplen el verificador de su nivel; registro con juez por respuesta:
-  B1 51/54, B2 54/54. Sin medir: C1 y otros proveedores de nube. Detalle en
+  B1 51/54, B2 54/54.
+- **Registro de Gemma local en A1 y A2 (2026-12-14, #402):** juez por respuesta, una corrida del
+  banco: A1 31/48 → **35/48**, A2 40/48 → **46/48** con la redacción llana
+  (`plain-wording.ts`); verificador nuevo 48/48 (A1) y 47/48 (A2). A1 sigue flojo: lo que queda
+  es redacción del modelo, no frases fijas. Sin medir: C1 y otros proveedores de nube. Detalle en
   `docs/informe-evaluacion-ia-b2.md`.
 - **Actualización desde la app en macOS, de punta a punta (2026-12-14):** un build empaquetado
   como 0.13.5 (sin firmar, perfil aislado, fuera de `/Applications`) detectó la 0.13.6 publicada,

@@ -114,6 +114,11 @@ export interface RunChatTurnArgs {
    * amnésica, que es exactamente «perder el hilo».
    */
   allowRestate?: boolean;
+  /**
+   * Ajuste final de redacción sobre la respuesta ya limpia (p.ej. la forma
+   * llana para los niveles iniciales, #402). Corre antes del validador.
+   */
+  rewriteReply?: (reply: string) => string;
   onToken?: (chunk: string) => void;
 }
 
@@ -209,7 +214,7 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
   const learnerGreeted = isGreeting(args.userMessage);
   const learnerSubstantive = isSubstantive(args.userMessage);
   const clean = (raw: string): string => {
-    const cleaned = cleanReply(
+    const tidy = cleanReply(
       raw,
       CHAT_REPLY_MAX_SENTENCES,
       alreadyGreeted,
@@ -218,6 +223,7 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
       args.allowRestate ?? false,
       learnerSubstantive,
     );
+    const cleaned = tidy && args.rewriteReply ? args.rewriteReply(tidy) : tidy;
     if (cleaned && args.validateReply && !args.validateReply(cleaned)) return "";
     return cleaned;
   };

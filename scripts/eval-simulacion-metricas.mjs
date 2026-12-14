@@ -20,8 +20,13 @@ export const THRESHOLDS = {
 
 const RECOVERY = /put it another way|lost my train of thought|where were we\??|let me rephrase that/i;
 
+// Continuaciones neutrales de `src/domain/chat/scene-recovery.ts` (la app las
+// usa cuando las dos generaciones del turno salen inválidas). Copia vigilada por
+// la prueba de este módulo: si cambian allá y no acá, falla.
+const NEUTRAL_CONTINUATIONS = new Set(["Okay. Tell me more, please.", "I see. Please continue.", "Okay. What else?"]);
+
 export function isRecovery(reply) {
-  return RECOVERY.test(reply);
+  return RECOVERY.test(reply) || NEUTRAL_CONTINUATIONS.has(String(reply).trim());
 }
 
 const STOP = new Set(["the", "a", "an", "you", "your", "so", "okay", "ok", "and", "to", "of", "on", "for", "is", "are", "do", "did", "what", "how"]);

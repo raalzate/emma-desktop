@@ -94,3 +94,11 @@ carpeta del config).
   **48 de 48** respuestas cumplen `checkA1Reply` (mediana 5 palabras por oración,
   máximo 13). Las mismas escenas con el prompt anterior (banco del 07/12): 43 de 48
   (3 oraciones largas, 2 preguntas dobles).
+- **2026-12-14, registro de Gemma local (#402):** juez por respuesta sobre el banco:
+  **31 de 48**. Fallos: coloquialismos cortos («got it», «hot topic», «have a good
+  one»), presente perfecto («What have you tried so far?») y la frase fija de
+  recuperación de la app. Nombrarlos en el prompt no movió a Gemma (31 de 48 otra
+  vez). Con la redacción llana (`plain-wording.ts`, reemplazo determinista) y la
+  frase fija reescrita: **35 de 48**, verificador 48 de 48. Lo que queda es redacción
+  del modelo («Which talk brought you here?», «huge right now», «points to»).
+  Batería con Claude tras el cambio de prompt: 24/27.

@@ -56,4 +56,26 @@ describe("a1-reply-check — ¿la respuesta de la persona es apta para un A1?", 
       checkA1Reply('You should say "I worked", not "I working". What did you do?').violations,
     ).toContain("corrects-learner");
   });
+
+  // #402: Gemma local respetaba el largo pero usaba coloquialismos cortos que el
+  // verificador dejaba pasar (registro A1 31/48 con juez por respuesta).
+  it.each([
+    "Got it. What do you do today?",
+    "Serverless is a hot topic right now.",
+    "See you later, Raul. Have a good one.",
+    "Hi Raul. What is on your mind?",
+    "I hear you. The weather is nice today.",
+    "You are building some really cool stuff.",
+    "That bug was a tricky one.",
+  ])("rechaza el coloquialismo de «%s»", (reply) => {
+    expect(checkA1Reply(reply).violations).toContain("idiom-or-phrasal");
+  });
+
+  it("rechaza el presente perfecto con «so far»", () => {
+    expect(checkA1Reply("What have you tried so far?").violations).toContain("idiom-or-phrasal");
+  });
+
+  it("no confunde palabras que contienen el coloquialismo", () => {
+    expect(checkA1Reply("I forgot it at home. Do you have it?").ok).toBe(true);
+  });
 });

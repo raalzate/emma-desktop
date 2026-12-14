@@ -10,12 +10,15 @@ simulación** (conversaciones completas contra Gemma local en la app real).
 
 ## Resumen
 
-| Nivel | Batería antes | Batería ahora | Gemma local: respuestas que cumplen el verificador |
-|---|---|---|---|
-| A1 | 5 / 9 | **26 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) |
-| A2 | 7 / 10 | **28 / 30** | **48 / 48** (antes 41 / 42 en las mismas escenas) |
-| B1 | 12 / 30 | **29 / 30** | **54 / 54** (antes 54 / 54) |
-| B2 | 24 / 30 | **30 / 30** | **54 / 54** (antes 54 / 54) |
+| Nivel | Batería antes | Batería ahora | Gemma local: verificador | Gemma local: registro |
+|---|---|---|---|---|
+| A1 | 5 / 9 | **26 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) | **35 / 48** (antes 31 / 48) |
+| A2 | 7 / 10 | **28 / 30** | **47 / 48** (antes 41 / 42 en las mismas escenas) | **46 / 48** (antes 40 / 48) |
+| B1 | 12 / 30 | **29 / 30** | **54 / 54** (antes 54 / 54) | 51 / 54 |
+| B2 | 24 / 30 | **30 / 30** | **54 / 54** (antes 54 / 54) | 54 / 54 |
+
+- «Registro» es el juez (Claude Opus) con la rúbrica de la suite, una llamada por respuesta. En
+  A1 y A2 se midió antes y después de la redacción llana (sección 4, #402).
 
 - «Antes» de A1 y A2 es una corrida por caso con el prompt y la rúbrica anteriores. «Antes» de
   B1 y B2 es su primera medición, ya con 3 corridas por caso.
@@ -165,7 +168,57 @@ Los 3 fallos de registro: dos turnos con demasiada jerga para B1 («let's crush 
 «fueled up on my third coffee») y un saludo demasiado básico. La persona de `daily_standup` trae
 esa jerga en su carácter; no se tocó.
 
+## 4. Registro de Gemma local en A1 y A2 (#402)
+
+El verificador mide largo, preguntas y una lista de expresiones; no ve el vocabulario. Con el juez
+por respuesta sobre el banco de simulación (8 conversaciones, 40 turnos, 48 respuestas por nivel)
+apareció el hueco: Gemma local respeta el largo, pero usa coloquialismos cortos.
+
+| Medición (2026-12-14) | A1: verificador | A1: registro | A2: verificador | A2: registro |
+|---|---|---|---|---|
+| Prompt de #400 (línea base) | 40 / 48 | 31 / 48 | 37 / 48 | 40 / 48 |
+| + prompt que nombra los coloquialismos | 44 / 48 | 31 / 48 | 42 / 48 | 42 / 48 |
+| + redacción llana | **48 / 48** | **35 / 48** | **47 / 48** | **46 / 48** |
+
+Las tres filas usan el verificador nuevo (con el anterior la línea base daba 48 / 48 en ambos
+niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
+
+### Qué se cambió
+
+1. **Frase fija de recuperación.** «Got it. Tell me a bit more about that.» era igual para todos
+   los niveles y reprobaba en A1. Las tres continuaciones quedaron en inglés de principiante
+   («Okay. Tell me more, please.»).
+2. **Verificador de A1 y A2.** Detecta los coloquialismos cortos («got it», «hot topic», «have a
+   good one», «on your mind», «I hear you», «tricky»…) y, en A1, «so far».
+3. **Prompt.** `LEVEL_STYLE` de A1 y A2 nombra los ejemplos; A1 agrega «never present perfect».
+4. **Redacción llana (`src/domain/cefr/plain-wording.ts`).** Reemplazo determinista sobre la
+   respuesta ya limpia, sólo en A1 y A2: «Have a good one» → «Have a good day», «tricky» → «hard»,
+   «What have you tried so far?» → «What did you try?» (A1).
+5. **Banco.** «Frases de recuperación» seguía buscando las frases viejas y reportaba 0; ahora
+   cuenta las continuaciones neutrales.
+
+### Lectura
+
+- **Nombrar los coloquialismos en el prompt no movió a Gemma en A1** (31 → 31): los siguió
+  usando. Lo que movió el registro fue el reemplazo determinista.
+- **A2 queda cerca del techo** (46 / 48). Los dos fallos: «suggests» en sentido de «indica» y
+  «IAM role» (jerga).
+- **A1 sigue flojo** (35 / 48). Lo que queda no son frases fijas sino redacción del modelo:
+  «Which talk brought you here?», «Serverless is huge right now», «points to a network issue»,
+  «Let's keep this quick», «I look forward to seeing…», «workaround», «trails». Una lista no lo
+  cubre; haría falta reescribir con el modelo o un modelo local mejor en A1.
+- **La recuperación sí ocurre:** con la métrica corregida el banco contó 1, 2, 0 y 3 frases de
+  recuperación en las cuatro corridas (antes reportaba 0 siempre).
+- **Batería con Claude tras el cambio de prompt** (antes de la redacción llana): A1 24 / 27 y
+  A2 29 / 30, dentro del ruido de 26 / 27 y 28 / 30. Fallos de A1: una pregunta doble y dos
+  veredictos del juez sobre «expect» / «easy to fix with a good look».
+
 ## Alcance y limitaciones
+
+- **Registro de A1 y A2: una corrida del banco por fila y un solo juez.** Diferencias de 2 o 3
+  respuestas entre filas están dentro del ruido; la de A2 (40 → 46) y el patrón de fallos de A1
+  sí se repiten.
+- **La batería de A1 y A2 no se volvió a correr con la redacción llana activa.**
 
 - **Una sola corrida del banco por variante:** la diferencia de SC-006 en B1 (88 % contra 100 %)
   son 2 preguntas de 16; no alcanza para atribuirla al prompt.

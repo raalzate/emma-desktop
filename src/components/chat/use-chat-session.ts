@@ -8,6 +8,7 @@
  * `onSnapshot` emite el estado tras cada cambio para que el padre lo persista.
  */
 
+import { plainWordingFor } from "@/domain/cefr/plain-wording";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EmmaRuntime } from "@/interface/emma-runtime";
 import type { UserProfile } from "@/domain/profile/user-profile";
@@ -109,7 +110,7 @@ async function openScenario(
     scenario, situation, settings: d.settings, profile: d.profile, level, personaTuning, sceneFacts,
     weakErrorCategories,
   });
-  const opening = await rt.kickoff(system, sessionId, d.profile.name);
+  const opening = await rt.kickoff(system, sessionId, d.profile.name, (r) => plainWordingFor(level, r));
   return { system, opening };
 }
 
@@ -404,6 +405,9 @@ export function useChatSession(d: Deps) {
         userMessage: clean,
         sessionId: llmSessionId.current,
         characterAnchor: personaAnchor(scenario),
+        // Niveles iniciales: el modelo local repite coloquialismos aunque el
+        // prompt los prohíba (#402); se pasan a su forma llana antes de validar.
+        rewriteReply: (r) => plainWordingFor(level, r),
         // Decide: directiva exacta (qué ya se sabe / qué preguntar ahora / cerrar).
         sceneCue: directive || undefined,
         // Verify: veta re-preguntas de ítems ya cubiertos (dispara el reintento).
