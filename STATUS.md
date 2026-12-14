@@ -4,7 +4,7 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `fix/registro-gemma-a1-a2` sobre `main` en `a1ff1f2`; 3 058 pruebas)
+- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `fix/registro-gemma-a1-a2` sobre `main` en `a1ff1f2`; 3 059 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
@@ -12,7 +12,7 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   DeepSeek y OpenRouter como nubes, «Ask EMMA» en el submenú de Practice, sello de privacidad y
   estilo por nivel.
 - **Estilo por nivel (2026-12-14, #397, #398 y #400):** batería promptfoo con 3 corridas por caso
-  (escena Sonnet, juez Opus): A1 26/27, A2 28/30, B1 29/30, B2 30/30 (primera medición de B1 y
+  (escena Sonnet, juez Opus): A1 25/27, A2 28/30, B1 29/30, B2 30/30 (primera medición de B1 y
   B2). Banco con Gemma local, store aislado, modo dev: 48/48 (A1), 48/48 (A2), 54/54 (B1) y
   54/54 (B2) respuestas cumplen el verificador de su nivel; registro con juez por respuesta:
   B1 51/54, B2 54/54.

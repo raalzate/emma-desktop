@@ -67,5 +67,6 @@ funcionan igual que en `evals/a1/README.md`.
 - **2026-12-14, registro de Gemma local (#402):** juez por respuesta sobre el banco:
   **40 de 48** («What is on your mind?», «I hear you», «hot topic», «tricky»). Con
   la redacción llana (`plain-wording.ts`): **46 de 48**; verificador 47 de 48 (una
-  pregunta doble). Quedan «suggests» e «IAM role». Batería con Claude tras el cambio
-  de prompt: 29/30.
+  pregunta doble). Quedan «suggests» e «IAM role». Batería con Claude: 29/30 tras el
+  cambio de prompt; con la redacción llana 26/30 («frustrating» dos veces), y
+  **28/30** tras agregar «frustrating» → «hard» al reemplazo.

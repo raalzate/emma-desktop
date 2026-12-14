@@ -101,4 +101,5 @@ carpeta del config).
   vez). Con la redacción llana (`plain-wording.ts`, reemplazo determinista) y la
   frase fija reescrita: **35 de 48**, verificador 48 de 48. Lo que queda es redacción
   del modelo («Which talk brought you here?», «huge right now», «points to»).
-  Batería con Claude tras el cambio de prompt: 24/27.
+  Batería con Claude: 24/27 tras el cambio de prompt y **25/27** con la redacción
+  llana activa (dos veredictos del juez: turno en pasado y una oración larga).
