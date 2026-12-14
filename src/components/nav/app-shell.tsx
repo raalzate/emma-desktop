@@ -3,12 +3,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MapPin, Target, BarChart3, Settings, ShieldCheck } from "lucide-react";
+import { MapPin, Target, BarChart3, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandWordmark } from "./brand-wordmark";
 import { useLessonTodos } from "@/components/lessons/use-lesson-todos";
 import { PlayerCard } from "@/components/gamification/player-card";
 import { UpdateNotice } from "./update-notice";
+import { PrivacySeal } from "./privacy-seal";
 
 /**
  * Shell persistente del rediseño «Café sereno»: sidebar fija con wordmark,
@@ -137,12 +138,7 @@ export function AppShell({ extra, children }: { extra?: ReactNode; children: Rea
         <PlayerCard />
         {extra ? <div className="min-h-0 flex-1 overflow-y-auto">{extra}</div> : null}
         <UpdateNotice />
-        <div className={cn("flex items-center gap-2 rounded-[10px] bg-background px-3 py-2.5", extra ? "" : "mt-auto")}>
-          <ShieldCheck className="h-4 w-4 shrink-0 text-scaffold-easy" aria-hidden />
-          <span className="font-code text-[10px] uppercase tracking-wide text-muted-foreground">
-            100% local · your data stays on your device
-          </span>
-        </div>
+        <PrivacySeal className={extra ? "" : "mt-auto"} />
       </aside>
       <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>

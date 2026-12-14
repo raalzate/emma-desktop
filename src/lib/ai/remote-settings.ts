@@ -113,6 +113,21 @@ export function isRemoteActive(settings: AiRemoteSettings, keys: KeyStatus): boo
   return settings.mode === "remote" && !!keys[settings.provider];
 }
 
+/** Cuánto de la conversación sale del equipo con estos ajustes. */
+export type CloudScope = "none" | "some" | "all";
+
+/**
+ * Lo que la app puede afirmar sobre la privacidad (#396): `all` en modo
+ * remoto; `some` en híbrido o con las respuestas de la práctica en la nube;
+ * `none` sólo cuando nada sale. Mira la intención configurada, no si hay
+ * llave: prometer «100% local» con la nube elegida sería afirmar de más.
+ */
+export function cloudScopeOf(settings: AiRemoteSettings): CloudScope {
+  if (settings.mode === "remote") return "all";
+  if (settings.mode === "hybrid" || settings.replyInCloud) return "some";
+  return "none";
+}
+
 /** Normaliza un objeto arbitrario a AiRemoteSettings válido (sanea persistencia). */
 export function normalizeSettings(raw: unknown): AiRemoteSettings {
   const r = (raw ?? {}) as Partial<AiRemoteSettings>;
@@ -145,12 +160,19 @@ export function loadAiSettings(): AiRemoteSettings {
   }
 }
 
-/** Persiste los ajustes en localStorage. */
+/** Evento de ventana que avisa que los ajustes cambiaron (lo escucha el sello, #396). */
+export const AI_SETTINGS_EVENT = "emma:ai-settings";
+
+/** Persiste los ajustes en localStorage y avisa a quien los esté mostrando. */
 export function saveAiSettings(settings: AiRemoteSettings): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
     /* ignore quota */
+  }
+  // Avisar es secundario: sin ventana real (pruebas, SSR) guardar igual vale.
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event(AI_SETTINGS_EVENT));
   }
 }
