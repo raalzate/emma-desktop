@@ -64,3 +64,6 @@ corridas aprobadas sobre el total.
   aporta en modelos más grandes. Juez de registro, una llamada por respuesta:
   **51 de 54**; dos turnos con demasiada jerga («let's crush this sprint»,
   «fueled up on my third coffee») y un saludo demasiado básico.
+- **2026-12-14 (#405):** con la frase de recuperación llana de #402 la batería bajó a
+  28/30 («Okay. Tell me more, please.» reprobó `b1-register` dos veces). Con la
+  recuperación por nivel (natural desde B1): **30/30**.

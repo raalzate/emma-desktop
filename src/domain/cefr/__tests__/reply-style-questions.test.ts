@@ -68,4 +68,9 @@ describe("una pregunta por turno en los niveles básicos", () => {
       checkB2Reply("Why now? What changed since Monday, and who signed off on it?").violations,
     ).toContain("multiple-questions");
   });
+
+  // #405: «And who…» al INICIO de una oración es una pregunta, no dos pegadas.
+  it("una pregunta que empieza con «And» cuenta una sola vez", () => {
+    expect(countQuestions("So what tipped you off? And who else has seen it?")).toBe(2);
+  });
 });

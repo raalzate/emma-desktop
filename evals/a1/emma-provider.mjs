@@ -1,6 +1,6 @@
 /**
  * Provider de promptfoo: un turno de escena de EMMA para un aprendiz de un
- * nivel CEFR (A1 por defecto; `config.level` lo fijan `evals/a2/`, `evals/b1/` y `evals/b2/`).
+ * nivel CEFR (A1 por defecto; `config.level` lo fijan `evals/a2/`, `evals/b1/`, `evals/b2/` y `evals/c1/`).
  *
  * Arma el system con `buildSimulationPrompt` (nivel del aprendiz) y corre el caso de uso
  * real `runChatTurn` — limpieza, guardias y reintentos incluidos — con un
@@ -29,15 +29,17 @@ import {
   checkA2Reply,
   checkB1Reply,
   checkB2Reply,
+  checkC1Reply,
   DEFAULT_CHAT_SETTINGS,
   emptyProfile,
   getScenario,
   kickoffCue,
   plainWordingFor,
   runChatTurn,
+  styleRetryNudge,
 } from "./.build/emma-lib.mjs";
 
-const CHECKS = { A1: checkA1Reply, A2: checkA2Reply, B1: checkB1Reply, B2: checkB2Reply };
+const CHECKS = { A1: checkA1Reply, A2: checkA2Reply, B1: checkB1Reply, B2: checkB2Reply, C1: checkC1Reply };
 const LEARNER = { name: "Laura", role: "Junior developer", techStack: "Java, Spring" };
 
 const DEFAULT_MODELS = { anthropic: "claude-opus-5", "claude-code": "sonnet" };
@@ -144,9 +146,10 @@ export default class EmmaLevelProvider {
     // Sin historial el turno es la apertura: el aprendiz no habla, la escena arranca.
     const userMessage = history.length === 0 && !prompt.trim() ? kickoffCue(LEARNER.name) : prompt;
     try {
-      // Igual que la app: los niveles iniciales pasan por la redacción llana (#402).
+      // Igual que la app: los niveles iniciales pasan por la redacción llana (#402) y todos por el reintento de estilo (#405).
       const rewriteReply = (r) => plainWordingFor(this.level, r);
-      const output = await runChatTurn({ llm, system, history, userMessage, rewriteReply });
+      const styleRetry = (r) => styleRetryNudge(this.level, r);
+      const output = await runChatTurn({ llm, system, history, userMessage, rewriteReply, styleRetry, learnerLevel: this.level });
       return { output, metadata: { style: CHECKS[this.level](output) } };
     } catch (err) {
       return { error: String(err?.message ?? err) };

@@ -16,3 +16,5 @@ export { checkA2Reply } from "@/domain/cefr/a2-reply-check";
 export { checkB1Reply } from "@/domain/cefr/b1-reply-check";
 export { checkB2Reply } from "@/domain/cefr/b2-reply-check";
 export { plainWordingFor } from "@/domain/cefr/plain-wording";
+export { checkC1Reply } from "@/domain/cefr/c1-reply-check";
+export { styleRetryNudge } from "@/domain/cefr/level-reply-check";

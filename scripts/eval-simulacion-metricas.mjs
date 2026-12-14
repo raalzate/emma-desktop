@@ -23,7 +23,10 @@ const RECOVERY = /put it another way|lost my train of thought|where were we\??|l
 // Continuaciones neutrales de `src/domain/chat/scene-recovery.ts` (la app las
 // usa cuando las dos generaciones del turno salen inválidas). Copia vigilada por
 // la prueba de este módulo: si cambian allá y no acá, falla.
-const NEUTRAL_CONTINUATIONS = new Set(["Okay. Tell me more, please.", "I see. Please continue.", "Okay. What else?"]);
+const NEUTRAL_CONTINUATIONS = new Set([
+  "Got it. Tell me a bit more about that.", "Okay, I see. Go on.", "Right, that makes sense. What else?",
+  "Okay. Tell me more, please.", "I see. Please continue.", "Okay. What else?",
+]);
 
 export function isRecovery(reply) {
   return RECOVERY.test(reply) || NEUTRAL_CONTINUATIONS.has(String(reply).trim());

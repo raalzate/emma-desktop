@@ -99,8 +99,10 @@ function wordsOf(text: string): string[] {
 // «..., and what happened?»: segunda pregunta pegada a la primera. «or» queda
 // fuera («A or B?» es una pregunta con dos opciones) y «but» también («..., but
 // how do you use it?» pregunta una sola cosa).
+// El lookbehind exige texto antes: «And who…» al inicio de la oración es una
+// pregunta sola, no una pegada.
 const JOINED_QUESTION =
-  /\band\s+(?:what|how|why|when|where|who|which|do|does|did|is|are|can|could|will|would)\b/gi;
+  /(?<=\S\s)and\s+(?:what|how|why|when|where|who|which|do|does|did|is|are|can|could|will|would)\b/gi;
 // Coletilla de confirmación («..., right?»): no pide información nueva.
 const TAG_QUESTION = /,["”'’]?\s*(?:right|huh|no|yeah|eh|is(?:n't| not) it|do(?:n't| not) you)\?$/i;
 

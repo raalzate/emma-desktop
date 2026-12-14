@@ -119,6 +119,15 @@ export interface RunChatTurnArgs {
    * llana para los niveles iniciales, #402). Corre antes del validador.
    */
   rewriteReply?: (reply: string) => string;
+  /**
+   * Reintento de ESTILO (#405): devuelve la indicación para pedir otra versión
+   * cuando la respuesta es válida pero no cabe en el nivel, o `null` si cabe.
+   * A diferencia de `validateReply`, si la segunda tampoco cabe se conserva la
+   * primera: una respuesta difícil vale más que una frase de recuperación.
+   */
+  styleRetry?: (reply: string) => string | null;
+  /** Nivel CEFR del aprendiz: elige el registro de la frase de recuperación. */
+  learnerLevel?: string;
   onToken?: (chunk: string) => void;
 }
 
@@ -171,6 +180,34 @@ const STREAM_HOLDBACK_CHARS = 80;
 
 function isStreamSafe(text: string): boolean {
   return !hasIdentityLeak(text) && !hasNonLatinScript(text);
+}
+
+/**
+ * Pide UNA segunda versión cuando `styleRetry` lo indica. Sin streaming: la
+ * burbuja ya mostró la primera y sólo cambia si la segunda es mejor.
+ */
+async function retryForStyle(
+  args: RunChatTurnArgs,
+  prompt: string,
+  first: string,
+  clean: (raw: string) => string,
+): Promise<string | null> {
+  const nudge = args.styleRetry?.(first) ?? null;
+  if (!nudge) return null;
+  const retry = await withTimeout(
+    (signal) =>
+      args.llm({
+        prompt: prompt + nudge,
+        system: args.system,
+        maxTokens: CHAT_MAX_TOKENS,
+        sessionId: args.sessionId,
+        signal,
+        tag: "chat-style-retry",
+      }),
+    LLM_TIMEOUT_SECONDS * 1000,
+  );
+  const second = retry === TIMEOUT ? "" : clean(retry);
+  return second && args.styleRetry?.(second) === null ? second : null;
 }
 
 /** Ejecuta un turno: arma el prompt, hace streaming y devuelve la respuesta completa. */
@@ -246,7 +283,7 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
     return clean(tokens.join("")) || FALLBACK;
   }
   const first = clean(result);
-  if (first) return first;
+  if (first) return (await retryForStyle(args, prompt, first, clean)) ?? first;
   if (!result.trim()) return FALLBACK;
   // Loop de validación (BUG-001): la generación fue basura (meta/fuga/repetición)
   // → UN reintento con nudge correctivo, sin streaming (la burbuja espera el final).
@@ -267,5 +304,5 @@ export async function runChatTurn(args: RunChatTurnArgs): Promise<string> {
   // Dos generaciones inválidas → continuación neutral (T7 de #323): ni tercer
   // intento con contexto recortado ni «retomar la pregunta abierta», que
   // re-preguntaba lo que el aprendiz acababa de contestar.
-  return neutralContinuation(previousAssistant[previousAssistant.length - 1] ?? "");
+  return neutralContinuation(previousAssistant[previousAssistant.length - 1] ?? "", args.learnerLevel);
 }

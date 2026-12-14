@@ -12,10 +12,11 @@ simulación** (conversaciones completas contra Gemma local en la app real).
 
 | Nivel | Batería antes | Batería ahora | Gemma local: verificador | Gemma local: registro |
 |---|---|---|---|---|
-| A1 | 5 / 9 | **25 / 27** | **48 / 48** (antes 43 / 48 en las mismas escenas) | **35 / 48** (antes 31 / 48) |
-| A2 | 7 / 10 | **28 / 30** | **47 / 48** (antes 41 / 42 en las mismas escenas) | **46 / 48** (antes 40 / 48) |
-| B1 | 12 / 30 | **29 / 30** | **54 / 54** (antes 54 / 54) | 51 / 54 |
-| B2 | 24 / 30 | **30 / 30** | **54 / 54** (antes 54 / 54) | 54 / 54 |
+| A1 | 5 / 9 | **24 / 27** | **48 / 48** | **42 / 48** (antes 31 / 48) |
+| A2 | 7 / 10 | **30 / 30** | **48 / 48** | **46 / 48** (antes 40 / 48) |
+| B1 | 12 / 30 | **30 / 30** | **54 / 54** | 51 / 54 |
+| B2 | 24 / 30 | **30 / 30** | **54 / 54** | 54 / 54 |
+| C1 | 25 / 30 | **29 / 30** | **48 / 48** | 48 / 48 |
 
 - «Registro» es el juez (Claude Opus) con la rúbrica de la suite, una llamada por respuesta. En
   A1 y A2 se midió antes y después de la redacción llana (sección 4, #402).
@@ -216,6 +217,76 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
   en pasado y una oración larga (A1); una reformulación y una respuesta que sólo acusan recibo
   («No problem, Laura.») (A2).
 
+## 5. Cierre de brechas (#405)
+
+### Qué se cambió
+
+1. **El verificador del nivel entra al turno.** Si la respuesta es válida pero no cabe en el
+   nivel (oración larga, dos preguntas, redacción por encima), el turno pide **una** segunda
+   versión con la indicación concreta y se queda con la que cumple. Si la segunda tampoco cumple
+   conserva la primera: nunca cae en la frase de recuperación.
+2. **A1:** siete reemplazos más en la redacción llana («Which talk brought you here?» → «Which
+   talk do you want to see?», «is huge» → «is very popular»…) y una lista de expresiones por
+   encima del nivel que dispara el reintento («workaround», «possibility», «overview»…).
+3. **C1:** verificador (`c1-reply-check.ts`: 3 oraciones, 35 palabras, 2 preguntas), batería
+   `evals/c1/` con self-test, y el prompt prohíbe simplificar.
+4. **Frase de recuperación por nivel:** llana en A1 y A2, natural desde B1 (la versión llana
+   reprobaba el registro de B1).
+5. **Conteo de preguntas:** «And who…» al inicio de una oración contaba doble.
+
+### Medición (2026-12-14)
+
+**Batería con Claude Sonnet, 3 corridas por caso:**
+
+| Nivel | Antes de #405 | Con #405 |
+|---|---|---|
+| A1 | 25 / 27 | 24 / 27 |
+| A2 | 28 / 30 | **30 / 30** |
+| B1 | 29 / 30 | **30 / 30** |
+| B2 | 30 / 30 | 30 / 30 |
+| C1 | sin batería | 25 / 30 → **29 / 30** tras el ajuste de prompt |
+
+**Banco con Gemma local (una corrida por nivel, modo dev):**
+
+| Nivel | Respuestas | Verificador | Registro (juez por respuesta) | Turnos con reintento de estilo |
+|---|---|---|---|---|
+| A1 | 48 | 48 | **42** (antes 35) | 4 de 40 |
+| A2 | 48 | 48 | 46 (antes 46) | 4 de 40 |
+| B1 | 54 | 54 | no repetido (51 / 54) | 0 de 45 |
+| B2 | 54 | 54 | no repetido (54 / 54) | 0 de 45 |
+| C1 | 48 | 48 | 48 | 0 de 40 |
+
+**Respuestas en la nube (Gemini), nivel A2, 7 conversaciones:** verificador 42 / 42, registro
+38 / 42, 0 frases de recuperación; 1 conversación de 8 abandonada. Fallos de registro: modismos
+(«dive right in», «keep this momentum going»).
+
+### Lectura
+
+- **A1 con la IA local pasó de 73 % a 88 %.** Quedan palabras sueltas del modelo («contract»,
+  «factor», «solid», «trails», «crush this sprint»).
+- **El reintento cuesta tiempo en A1 y A2:** lo usó 1 de cada 10 turnos. En modo dev el p95 de
+  A1 subió de 6,9 a 9,9 s y el de A2 de 7,6 a 8,3 s (mediana 3,9 → 4,9 s y 4,1 → 4,1 s). Una
+  corrida por variante: orienta, no prueba. **No se midió en producción.**
+- **C1:** el registro 48 / 48 usa una rúbrica permisiva (acepta reacciones cortas); las
+  oraciones de Gemma en C1 tienen una mediana de 7 palabras, parecidas a las de B2.
+- **El banco de C1 sólo cubre 2 escenas** (standup y code review): no tiene guiones para las
+  escenas avanzadas, y `conference_intro` no abrió en C1 (la corrida se colgó).
+
+### Hallazgo del agente (no del estilo)
+
+Con la métrica de recuperación corregida, el banco muestra algo que antes no se veía: **el
+turno falla dos veces y cae en la frase de recuperación en 14 de 210 turnos (7 %)**: A1 1,
+A2 3, B1 1, B2 5, C1 4. La meta es 0. Además, entre el 13 % y el 27 % de los turnos necesita el
+reintento del validador (re-pregunta o deriva de hora). Es anterior a este cambio (el banco de
+B2 de la mañana ya tenía 5) y es conducta del agente de escena, no del prompt de estilo. Queda
+abierto.
+
+Relacionado: **la batería promptfoo no ejerce el agente de escena.** Corre el turno aislado
+(prompt, limpieza, reintentos), sin estado de escena, directiva, veto de re-preguntas ni cierre.
+El agente sólo lo ejerce el banco, y de él sólo se miden tiempos, re-preguntas, preguntas
+contestadas y recuperaciones: no si la escena cubre sus metas, ni la calidad del juez del
+turno, la gramática o el feedback final.
+
 ## Alcance y limitaciones
 
 - **Registro de A1 y A2: una corrida del banco por fila y un solo juez.** Diferencias de 2 o 3
@@ -232,7 +303,7 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
 - **3 corridas por caso** dan una tasa más honesta que una, pero siguen siendo pocas.
 - **Sólo se midió Claude Sonnet como modelo grande.** Gemini, DeepSeek y OpenRouter no se
   evaluaron.
-- **C1 sigue sin batería.**
+- **DeepSeek y OpenRouter siguen sin medir** (no hay llave). Gemini se midió sólo en A2 y sólo en el banco.
 - **El juez y el verificador son aproximaciones:** umbrales de palabras, listas de expresiones y
   el criterio de un LLM; no miden gramática completa ni nivel MCER.
 
