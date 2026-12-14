@@ -85,7 +85,7 @@ describe("submenú de Práctica", () => {
     expect(html).not.toContain("/practice/exercises");
   });
 
-  it("lista las cinco secciones cuando la ruta empieza con /practice", () => {
+  it("lista las seis secciones cuando la ruta empieza con /practice", () => {
     ruta.pathname = "/practice";
     const html = render();
     for (const href of [
@@ -94,14 +94,23 @@ describe("submenú de Práctica", () => {
       "/practice/pronunciation",
       "/practice/plan",
       "/practice/challenges",
+      "/practice/chat",
     ]) {
       expect(anclaDe(html, href), href).not.toBe("");
     }
-    for (const label of ["Exercises", "Review", "Pronunciation", "Study plan", "Challenges"]) {
+    for (const label of ["Exercises", "Review", "Pronunciation", "Study plan", "Challenges", "Ask EMMA"]) {
       expect(html).toContain(label);
     }
     expect(html).not.toContain("Self-check");
     expect(html).not.toContain("/practice/self-check");
+  });
+
+  // #394: el chat de apoyo deja de ser sólo una burbuja y entra a la navegación.
+  it("«Ask EMMA» lleva tooltip en español y se marca activa en su ruta", () => {
+    ruta.pathname = "/practice/chat";
+    const html = render();
+    expect(anclaDe(html, "/practice/chat")).toContain("bg-primary-soft");
+    expect(anclaDe(html, "/practice/chat")).toMatch(/title="[^"]*Pregúntale[^"]*"/);
   });
 
   it("marca como activa la sección de la subruta actual", () => {

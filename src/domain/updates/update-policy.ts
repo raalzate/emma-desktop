@@ -1,11 +1,12 @@
 /**
  * Política de actualización (dominio puro, spec #137 FR-001/FR-005/FR-008).
  *
- * La decisión de QUÉ ofrecer ante una versión nueva vive aquí, sin IO: el main
- * sólo ejecuta lo decidido. La restricción que gobierna todo: en macOS la firma
- * es ad-hoc y Squirrel.Mac se niega a aplicar updates sin firma válida — en Mac
- * se ofrece la descarga, nunca auto-instalar. Cuando exista firma real, basta
- * `signed: true` para que Mac pase a auto sin reescribir nada.
+ * La decisión de QUÉ ofrecer ante una versión nueva y CÓMO instalarla vive
+ * aquí, sin IO: el main sólo ejecuta lo decidido. La restricción que gobierna
+ * todo: en macOS la firma es ad-hoc y Squirrel.Mac se niega a aplicar updates
+ * sin firma válida. Ahí la app no usa Squirrel: baja el `.dmg` y recambia su
+ * propio bundle (#392). Cuando exista firma real, basta `signed: true` para
+ * que Mac pase al updater sin reescribir nada.
  *
  * Lo que llega del feed es entrada externa: una versión malformada se trata
  * como "no hay update" (guarda, jamás excepción).
@@ -42,12 +43,24 @@ export interface UpdateContext {
   signed: boolean;
 }
 
+/**
+ * Cómo se instala en esta plataforma: `updater` (el instalador se aplica
+ * solo), `bundle-swap` (macOS sin firma: la app cambia su `.app` por la del
+ * `.dmg`) o `manual` (sólo queda llevar a la página de descargas).
+ */
+export type InstallMethod = "updater" | "bundle-swap" | "manual";
+
+export function resolveInstallMethod(context: Pick<UpdateContext, "platform" | "signed">): InstallMethod {
+  const { platform, signed } = context;
+  if (platform === "win32" || platform === "linux") return "updater";
+  if (platform === "darwin") return signed ? "updater" : "bundle-swap";
+  return "manual";
+}
+
 export function resolveUpdateAction(context: UpdateContext): UpdateAction {
-  const { current, latest, platform, signed } = context;
+  const { current, latest } = context;
   if (!isValidVersion(current) || !isValidVersion(latest)) return "none";
   if (compareVersions(latest, current) <= 0) return "none";
-  if (platform === "win32" || platform === "linux") return "auto";
-  if (platform === "darwin") return signed ? "auto" : "manual";
   // Plataforma desconocida: avisar con descarga manual nunca rompe nada.
-  return "manual";
+  return resolveInstallMethod(context) === "manual" ? "manual" : "auto";
 }

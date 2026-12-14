@@ -6,7 +6,7 @@
 //
 //  - local  : Gemma (.litertlm) en el RENDERER vía WebGPU (LiteRT-LM). Texto
 //             corto/medio, gratis, offline. Ideal para el flujo por turnos de EMMA.
-//  - remote : nube (Gemini/OpenAI/Anthropic). Razonamiento complejo y salida
+//  - remote : nube (Gemini, OpenAI, Anthropic, DeepSeek, OpenRouter). Razonamiento complejo y salida
 //             estructurada. Requiere API key (cifrada en el proceso main).
 // =============================================================================
 

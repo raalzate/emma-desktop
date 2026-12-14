@@ -1,5 +1,6 @@
 import path from 'path';
 import { ipcMain, IpcMainInvokeEvent, clipboard, app, systemPreferences } from 'electron';
+import { z } from 'zod';
 import {
   listLitertModels,
   downloadLitertModel,
@@ -15,9 +16,12 @@ import {
   checkForUpdates,
   currentVersion,
   downloadUpdate,
+  getUpdatePrefs,
   installUpdate,
   lastUpdateStatus,
   openDownloadPage,
+  revealDownload,
+  setAutoCheck,
 } from './services/auto-update';
 import { storeGet, storeSet } from './services/store';
 import { createAudioStore } from './services/audio-store';
@@ -92,14 +96,17 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('mic-access-status', async () => audio.micStatus());
 
   // --- Actualizaciones (spec #137; registradas recién en #383) ---
-  // Sin argumentos: no hay entrada del renderer que validar. La instalación
-  // sólo ocurre cuando el usuario pulsa reiniciar.
+  // Nada se descarga ni instala sin que el usuario lo pida (#392). La única
+  // entrada del renderer es la preferencia de búsqueda, validada con Zod.
   ipcMain.handle('updates-check', async () => checkForUpdates());
   ipcMain.handle('updates-download', async () => downloadUpdate());
   ipcMain.handle('updates-install', async () => installUpdate());
   ipcMain.handle('updates-open-download', async () => openDownloadPage());
   ipcMain.handle('updates-current-version', async () => currentVersion());
   ipcMain.handle('updates-last-status', async () => lastUpdateStatus());
+  ipcMain.handle('updates-reveal', async () => revealDownload());
+  ipcMain.handle('updates-prefs-get', async () => getUpdatePrefs());
+  ipcMain.handle('updates-prefs-set', async (_e, autoCheck: unknown) => setAutoCheck(z.boolean().parse(autoCheck)));
 
   // --- Portapapeles ---
   ipcMain.handle('copy-to-clipboard', async (_e, text: string) => {

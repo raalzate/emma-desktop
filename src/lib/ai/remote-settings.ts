@@ -2,7 +2,8 @@
 // Ajustes de IA REMOTA (conmutador manual global).
 //
 // El sistema es local por defecto (LiteRT-LM). Opcionalmente el usuario puede
-// activar un proveedor remoto (Gemini/OpenAI/Anthropic) y usarlo para TODO.
+// activar un proveedor remoto (Gemini, OpenAI, Anthropic, DeepSeek u OpenRouter)
+// y usarlo para TODO.
 // Las llaves NO viven aquí: se guardan cifradas en el proceso main (safeStorage).
 // Este módulo sólo maneja la preferencia (modo, proveedor, modelo) — no secretos.
 // =============================================================================
@@ -11,7 +12,7 @@
 // remote → todo en el proveedor de nube elegido.
 // hybrid → local para sugerencias ligeras; nube para lo complejo o entradas grandes.
 export type AiMode = "local" | "remote" | "hybrid";
-export type RemoteProvider = "gemini" | "openai" | "anthropic";
+export type RemoteProvider = "gemini" | "openai" | "anthropic" | "deepseek" | "openrouter";
 
 export interface RemoteProviderInfo {
   id: RemoteProvider;
@@ -47,6 +48,31 @@ export const REMOTE_PROVIDERS: RemoteProviderInfo[] = [
     models: ["claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5"],
     defaultModel: "claude-sonnet-4-5",
     keysUrl: "https://console.anthropic.com/settings/keys",
+  },
+  {
+    id: "deepseek",
+    label: "DeepSeek",
+    // Nombres vigentes al 2026-12-14 según su documentación pública (#393).
+    models: ["deepseek-flash", "deepseek-v4-pro"],
+    defaultModel: "deepseek-flash",
+    keysUrl: "https://platform.deepseek.com/api_keys",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    // `openrouter/free` enruta a un modelo gratuito: funciona con una cuenta
+    // sin crédito, por eso es el default. Ids verificados contra su catálogo
+    // público el 2026-12-14 (#393).
+    models: [
+      "openrouter/free",
+      "openrouter/auto",
+      "~deepseek/deepseek-flash-latest",
+      "openai/gpt-5-mini",
+      "meta-llama/llama-3.3-70b-instruct",
+      "google/gemma-4-26b-a4b-it:free",
+    ],
+    defaultModel: "openrouter/free",
+    keysUrl: "https://openrouter.ai/keys",
   },
 ];
 
@@ -87,6 +113,21 @@ export function isRemoteActive(settings: AiRemoteSettings, keys: KeyStatus): boo
   return settings.mode === "remote" && !!keys[settings.provider];
 }
 
+/** Cuánto de la conversación sale del equipo con estos ajustes. */
+export type CloudScope = "none" | "some" | "all";
+
+/**
+ * Lo que la app puede afirmar sobre la privacidad (#396): `all` en modo
+ * remoto; `some` en híbrido o con las respuestas de la práctica en la nube;
+ * `none` sólo cuando nada sale. Mira la intención configurada, no si hay
+ * llave: prometer «100% local» con la nube elegida sería afirmar de más.
+ */
+export function cloudScopeOf(settings: AiRemoteSettings): CloudScope {
+  if (settings.mode === "remote") return "all";
+  if (settings.mode === "hybrid" || settings.replyInCloud) return "some";
+  return "none";
+}
+
 /** Normaliza un objeto arbitrario a AiRemoteSettings válido (sanea persistencia). */
 export function normalizeSettings(raw: unknown): AiRemoteSettings {
   const r = (raw ?? {}) as Partial<AiRemoteSettings>;
@@ -119,12 +160,19 @@ export function loadAiSettings(): AiRemoteSettings {
   }
 }
 
-/** Persiste los ajustes en localStorage. */
+/** Evento de ventana que avisa que los ajustes cambiaron (lo escucha el sello, #396). */
+export const AI_SETTINGS_EVENT = "emma:ai-settings";
+
+/** Persiste los ajustes en localStorage y avisa a quien los esté mostrando. */
 export function saveAiSettings(settings: AiRemoteSettings): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
     /* ignore quota */
+  }
+  // Avisar es secundario: sin ventana real (pruebas, SSR) guardar igual vale.
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event(AI_SETTINGS_EVENT));
   }
 }

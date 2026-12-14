@@ -64,6 +64,11 @@ export interface EmmaApi {
   updatesCurrentVersion(): Promise<string>;
   /** Último estado emitido por el main (#383); se valida con parseUpdateStatus. */
   updatesLastStatus(): Promise<unknown>;
+  /** Muestra en la carpeta de Descargas el instalador que no se pudo aplicar solo (#392). */
+  updatesReveal?(): Promise<void>;
+  /** Preferencias de actualización (#392); se validan con parseUpdatePrefs. */
+  updatesPrefsGet?(): Promise<unknown>;
+  updatesPrefsSet?(autoCheck: boolean): Promise<unknown>;
   onUpdateStatus(callback: (status: unknown) => void): () => void;
 
   storeGet(key: string): Promise<Record<string, unknown>>;

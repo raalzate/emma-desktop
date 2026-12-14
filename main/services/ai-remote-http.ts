@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 
-export const REMOTE_PROVIDERS = ['gemini', 'openai', 'anthropic'] as const;
+export const REMOTE_PROVIDERS = ['gemini', 'openai', 'anthropic', 'deepseek', 'openrouter'] as const;
 export type RemoteProvider = (typeof REMOTE_PROVIDERS)[number];
 
 export interface HttpRequest {
@@ -18,17 +18,31 @@ export interface HttpRequest {
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const ANTHROPIC_VERSION = '2023-06-01';
 
+const DEEPSEEK_BASE = 'https://api.deepseek.com';
+const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
+
+/** Hablan el API de chat de OpenAI: misma autenticación, cuerpo y respuesta. */
+const OPENAI_COMPATIBLE: ReadonlySet<RemoteProvider> = new Set(['openai', 'deepseek', 'openrouter']);
+
 const providerSchema = z.enum(REMOTE_PROVIDERS);
 
 // El modelo va dentro de la ruta de Gemini: sólo caracteres de un id de modelo.
-const modelSchema = z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9._-]+$/);
+const MODEL_ID = /^[A-Za-z0-9._-]+$/;
+// OpenRouter nombra `proveedor/modelo:variante` (y `~` en los alias «latest»).
+// Viaja en el cuerpo, no en la URL, pero igual se acota a esa forma exacta.
+const OPENROUTER_MODEL_ID = /^~?[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*(:[A-Za-z0-9._-]+)?$/;
 
-const remoteGenerateArgsSchema = z.object({
-  provider: providerSchema,
-  model: modelSchema,
-  prompt: z.string(),
-  system: z.string().optional(),
-});
+const remoteGenerateArgsSchema = z
+  .object({
+    provider: providerSchema,
+    model: z.string().trim().min(1).max(100),
+    prompt: z.string(),
+    system: z.string().optional(),
+  })
+  .refine((a) => (a.provider === 'openrouter' ? OPENROUTER_MODEL_ID : MODEL_ID).test(a.model), {
+    message: 'Invalid model id',
+    path: ['model'],
+  });
 
 export type RemoteGenerateArgs = z.infer<typeof remoteGenerateArgsSchema>;
 
@@ -42,7 +56,7 @@ export function parseKeySetArgs(provider: unknown, key: unknown): { provider: Re
 
 function authHeaders(provider: RemoteProvider, key: string): Record<string, string> {
   if (provider === 'gemini') return { 'x-goog-api-key': key };
-  if (provider === 'openai') return { authorization: `Bearer ${key}` };
+  if (OPENAI_COMPATIBLE.has(provider)) return { authorization: `Bearer ${key}` };
   return { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION };
 }
 
@@ -58,10 +72,13 @@ function generateBody(provider: RemoteProvider, model: string, prompt: string, s
       ...(noThinking ? { generationConfig: { thinkingConfig: { thinkingBudget: 0 } } } : {}),
     };
   }
-  if (provider === 'openai') {
+  if (OPENAI_COMPATIBLE.has(provider)) {
     return {
       model,
       messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }],
+      // DeepSeek razona antes de responder por defecto; una línea de diálogo no
+      // lo necesita (mismo motivo que Gemini, #353).
+      ...(provider === 'deepseek' ? { thinking: { type: 'disabled' } } : {}),
     };
   }
   return { model, max_tokens: 1024, ...(system ? { system } : {}), messages: [{ role: 'user', content: prompt }] };
@@ -71,12 +88,17 @@ const GENERATE_URL: Record<RemoteProvider, (model: string) => string> = {
   gemini: (model) => `${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent`,
   openai: () => 'https://api.openai.com/v1/chat/completions',
   anthropic: () => 'https://api.anthropic.com/v1/messages',
+  deepseek: () => `${DEEPSEEK_BASE}/chat/completions`,
+  openrouter: () => `${OPENROUTER_BASE}/chat/completions`,
 };
 
 const VERIFY_URL: Record<RemoteProvider, string> = {
   gemini: GEMINI_BASE,
   openai: 'https://api.openai.com/v1/models',
   anthropic: 'https://api.anthropic.com/v1/models',
+  deepseek: `${DEEPSEEK_BASE}/models`,
+  // El listado de modelos de OpenRouter es público y no valida la llave.
+  openrouter: `${OPENROUTER_BASE}/key`,
 };
 
 export function buildGenerateRequest(
@@ -96,7 +118,7 @@ export function buildGenerateRequest(
   };
 }
 
-/** Listar modelos valida la llave sin gastar cuota de generación. */
+/** Un GET autenticado valida la llave sin gastar cuota de generación. */
 export function buildVerifyRequest(provider: RemoteProvider, key: string): HttpRequest {
   return { url: VERIFY_URL[provider], init: { method: 'GET', headers: authHeaders(provider, key) } };
 }
@@ -114,14 +136,20 @@ const joinTexts = (parts: unknown): string =>
 
 export function parseGenerateResponse(provider: RemoteProvider, data: unknown): string {
   if (provider === 'gemini') return joinTexts(at(data, 'candidates', 0, 'content', 'parts')).trim();
-  if (provider === 'openai') {
+  if (OPENAI_COMPATIBLE.has(provider)) {
     const content = at(data, 'choices', 0, 'message', 'content');
     return typeof content === 'string' ? content.trim() : '';
   }
   return joinTexts(at(data, 'content')).trim();
 }
 
-const LABEL: Record<RemoteProvider, string> = { gemini: 'Gemini', openai: 'OpenAI', anthropic: 'Anthropic' };
+const LABEL: Record<RemoteProvider, string> = {
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  openrouter: 'OpenRouter',
+};
 
 const looksLikeBadKey = (status: number, body: string) =>
   status === 401 || status === 403 || (status === 400 && /API_KEY_INVALID|API key not valid/i.test(body));
@@ -130,6 +158,7 @@ const looksLikeBadKey = (status: number, body: string) =>
 export function describeRemoteError(provider: RemoteProvider, status: number, body = ''): string {
   const name = LABEL[provider];
   if (looksLikeBadKey(status, body)) return `${name} rejected the API key. Check it in Settings or paste a new one.`;
+  if (status === 402) return `${name} account has no credit left. Add credit or pick a free model.`;
   if (status === 429) {
     const lite = provider === 'gemini' ? ' Try the gemini-flash-lite-latest model, which has a larger free quota, or' : '';
     return `${name} usage limit reached (free tier quota).${lite} wait a minute and try again.`;
