@@ -10,10 +10,16 @@
  * turno sin re-preguntar ni declarar amnesia, en cualquier escena. Dominio puro.
  */
 
-const CONTINUATIONS: readonly string[] = [
-  "Got it. Tell me a bit more about that.",
-  "Okay, I see. Go on.",
-  "Right, that makes sense. What else?",
+/**
+ * Inglés de principiante a propósito (#402): la frase es la misma para todos
+ * los niveles y un A1 también la recibe. «Got it», «a bit» o «Go on» no pasan
+ * su verificador; una línea llana suena natural en cualquier nivel.
+ * El banco las cuenta como recuperación (`scripts/eval-simulacion-metricas.mjs`).
+ */
+export const CONTINUATIONS: readonly string[] = [
+  "Okay. Tell me more, please.",
+  "I see. Please continue.",
+  "Okay. What else?",
 ];
 
 /** Continuación que NO repite el último turno de la persona. */

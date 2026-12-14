@@ -54,4 +54,19 @@ describe("a2-reply-check — ¿la respuesta de la persona es apta para un A2?", 
   it("rechaza respuestas vacías", () => {
     expect(checkA2Reply("").violations).toEqual(["empty"]);
   });
+
+  // #402: registro A2 de Gemma local 40/48 por modismos cortos.
+  it.each([
+    "Hi Raul. Come in. What is on your mind?",
+    "I hear you. Did you drive to work?",
+    "See you around, Raul. Have a good one!",
+    "Serverless is a hot topic right now.",
+    "A timeout error in CI is tricky.",
+  ])("rechaza el coloquialismo de «%s»", (reply) => {
+    expect(checkA2Reply(reply).violations).toContain("idiom-or-phrasal");
+  });
+
+  it("A2 sí admite «so far» y el presente perfecto simple", () => {
+    expect(checkA2Reply("What have you tried so far?").ok).toBe(true);
+  });
 });

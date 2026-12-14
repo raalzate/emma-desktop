@@ -277,6 +277,19 @@ describe("buildSimulationPrompt — presupuesto de contexto (BUG-001)", () => {
     expect(prompt).toMatch(/everyday professional vocabulary/i);
   });
 
+  // #402: Gemma local, registro A1 31/48 y A2 40/48: «got it», «hot topic»,
+  // «tricky», «on your mind». Nombrar el ejemplo pesa más que prohibir en general.
+  it.each(["A1", "A2"] as const)("%s nombra los coloquialismos que el modelo local usaba", (level) => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level });
+    expect(prompt).toMatch(/'got it'/i);
+    expect(prompt).toMatch(/'tricky'/i);
+  });
+
+  it("A1 descarta el presente perfecto", () => {
+    const prompt = buildSimulationPrompt({ scenario, settings, profile: emptyProfile("u1"), level: "A1" });
+    expect(prompt).toMatch(/never present perfect/i);
+  });
+
   // Los niveles básicos cargan un LEVEL_STYLE más largo (topes explícitos): A2
   // ya medía 345 palabras desde #390, con 65/65 respuestas válidas en Gemma local.
   it.each(["A1", "A2"] as const)("%s no supera 360 palabras con situación y metas", (level) => {

@@ -410,3 +410,43 @@ describe("runChatTurn — guion de escena por turno (BUG-001)", () => {
     expect(seen.prompt).not.toContain("SCENE SCRIPT");
   });
 });
+
+// #402: el ajuste de redacción por nivel entra por inyección; el caso de uso no
+// sabe de niveles.
+describe("runChatTurn — rewriteReply", () => {
+  it("aplica el ajuste a la respuesta ya limpia", async () => {
+    const llm: LlmGenerate = async () => "Got it. What do you do today?";
+    const reply = await runChatTurn({
+      llm,
+      system: "system",
+      history: [],
+      userMessage: "I work on the login page.",
+      rewriteReply: (r) => r.replace("Got it", "Okay"),
+    });
+    expect(reply).toBe("Okay. What do you do today?");
+  });
+
+  it("el validador recibe la respuesta ya ajustada", async () => {
+    const seen: string[] = [];
+    const llm: LlmGenerate = async () => "Got it. What do you do today?";
+    await runChatTurn({
+      llm,
+      system: "system",
+      history: [],
+      userMessage: "I work on the login page.",
+      rewriteReply: (r) => r.replace("Got it", "Okay"),
+      validateReply: (r) => {
+        seen.push(r);
+        return true;
+      },
+    });
+    expect(seen).toEqual(["Okay. What do you do today?"]);
+  });
+
+  it("sin ajuste la respuesta queda igual", async () => {
+    const llm: LlmGenerate = async () => "Got it. What do you do today?";
+    const reply = await runChatTurn({ llm, system: "system", history: [], userMessage: "I work on the login page." });
+    expect(reply).toBe("Got it. What do you do today?");
+  });
+});
+

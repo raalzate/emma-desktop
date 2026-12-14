@@ -91,8 +91,8 @@ export interface EmmaRuntime {
     /** Categorías de error débiles del aprendiz (ver tutorContext): activa TUTOR AWARENESS. */
     weakErrorCategories?: string[];
   }): string;
-  chatTurn(a: { system: string; history: ChatTurn[]; userMessage: string; sessionId?: string; characterAnchor?: string; sceneCue?: string; validateReply?: (reply: string) => boolean; allowRestate?: boolean; onToken?: (c: string) => void }): Promise<string>;
-  kickoff(system: string, sessionId?: string, learnerName?: string): Promise<string>;
+  chatTurn(a: { system: string; history: ChatTurn[]; userMessage: string; sessionId?: string; characterAnchor?: string; sceneCue?: string; validateReply?: (reply: string) => boolean; allowRestate?: boolean; rewriteReply?: (reply: string) => string; onToken?: (c: string) => void }): Promise<string>;
+  kickoff(system: string, sessionId?: string, learnerName?: string, rewriteReply?: (reply: string) => string): Promise<string>;
   /** Observa el turno del aprendiz: el LLM etiqueta, el código decide. */
   observeTurn(a: Omit<ObserveTurnArgs, "llm">): ReturnType<typeof observeTurn>;
   quickObservation: typeof quickObservation;
@@ -233,8 +233,8 @@ export async function createEmmaRuntime(deps: EmmaRuntimeDeps = {}): Promise<Emm
     },
     // Un fallo del LLM sugiere el chequeo (FR-034) sin tocar el turno.
     chatTurn: (a) => watchChatTurn(() => runChatTurn({ llm, ...a })),
-    kickoff: (system, sessionId, learnerName) =>
-      runKickoff({ llm, system, sessionId, learnerName }),
+    kickoff: (system, sessionId, learnerName, rewriteReply) =>
+      runKickoff({ llm, system, sessionId, learnerName, rewriteReply }),
     observeTurn: (a) => observeTurn({ llm, ...a }),
     quickObservation,
     sceneContract: (a) => createSceneContract({ llm, ...a }),

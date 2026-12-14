@@ -53,6 +53,15 @@ export const OFFICE_IDIOMS = [
   "fair point",
 ] as const;
 
+/**
+ * Coloquialismos cortos que un principiante lee literal (#402): pasan el tope
+ * de palabras, así que sin lista el verificador no los veía. A1 y A2.
+ */
+export const BASIC_COLLOQUIALISMS = [
+  "got it", "hot topic", "have a good one", "on your mind", "i hear you",
+  "cool stuff", "big move", "see you around", "take away from", "tricky",
+] as const;
+
 /** Phrasal verbs de oficina: A1 los prohíbe; desde A2 se toleran. */
 export const OFFICE_PHRASAL_VERBS = [
   "figure out", "catch up", "wrap up", "come up with", "look into", "run into",

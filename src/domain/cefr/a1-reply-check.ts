@@ -5,6 +5,7 @@
  */
 
 import {
+  BASIC_COLLOQUIALISMS,
   checkReplyStyle,
   OFFICE_IDIOMS,
   OFFICE_PHRASAL_VERBS,
@@ -22,7 +23,8 @@ export const A1_RULES: ReplyStyleRules = {
   maxSentences: 3,
   maxWordsPerSentence: 15,
   maxQuestions: 1,
-  forbiddenExpressions: [...OFFICE_IDIOMS, ...OFFICE_PHRASAL_VERBS],
+  // «so far» delata el presente perfecto («What have you tried so far?»).
+  forbiddenExpressions: [...OFFICE_IDIOMS, ...OFFICE_PHRASAL_VERBS, ...BASIC_COLLOQUIALISMS, "so far"],
 };
 
 /** Evalúa una respuesta contra el estilo A1. */

@@ -6,6 +6,7 @@
  */
 
 import {
+  BASIC_COLLOQUIALISMS,
   checkReplyStyle,
   OFFICE_IDIOMS,
   type ReplyStyleCheck,
@@ -16,7 +17,7 @@ export const A2_RULES: ReplyStyleRules = {
   maxSentences: 3,
   maxWordsPerSentence: 20,
   maxQuestions: 1,
-  forbiddenExpressions: OFFICE_IDIOMS,
+  forbiddenExpressions: [...OFFICE_IDIOMS, ...BASIC_COLLOQUIALISMS],
 };
 
 /** Evalúa una respuesta contra el estilo A2. */

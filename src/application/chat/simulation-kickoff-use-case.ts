@@ -17,6 +17,8 @@ export interface RunKickoffArgs {
   sessionId?: string;
   /** Nombre del aprendiz: la persona abre saludándolo, no preguntando en seco. */
   learnerName?: string;
+  /** Ajuste final de redacción (ver `RunChatTurnArgs.rewriteReply`). */
+  rewriteReply?: (reply: string) => string;
   onToken?: (chunk: string) => void;
 }
 
@@ -28,6 +30,7 @@ export async function runKickoff(args: RunKickoffArgs): Promise<string> {
     history: [],
     userMessage: kickoffCue(args.learnerName),
     sessionId: args.sessionId,
+    rewriteReply: args.rewriteReply,
     onToken: args.onToken,
   });
   return text.trim();

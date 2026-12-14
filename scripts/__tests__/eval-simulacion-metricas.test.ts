@@ -70,3 +70,19 @@ describe("percentile y summarize", () => {
     });
   });
 });
+
+// #402: el banco reportaba «frases de recuperación: 0» mientras la app respondía
+// con la continuación neutral; el patrón seguía buscando las frases anteriores.
+describe("isRecovery — reconoce las continuaciones neutrales de la app", () => {
+  it("cuenta cada continuación de scene-recovery", async () => {
+    const { CONTINUATIONS } = await import("../../src/domain/chat/scene-recovery");
+    const { isRecovery } = await import("../eval-simulacion-metricas.mjs");
+    for (const line of CONTINUATIONS) expect(isRecovery(line), line).toBe(true);
+  });
+
+  it("no cuenta una respuesta normal", async () => {
+    const { isRecovery } = await import("../eval-simulacion-metricas.mjs");
+    expect(isRecovery("Nice, the login works now. What will you do today?")).toBe(false);
+  });
+});
+
