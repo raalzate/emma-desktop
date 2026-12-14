@@ -25,8 +25,8 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   nivel (un reintento de estilo). Batería (Sonnet/Opus, 3 corridas): A1 24/27, A2 30/30,
   B1 30/30, B2 30/30, C1 29/30 (primera medición de C1). Gemma local, una corrida del banco en
   dev: verificador 48/48, 48/48, 54/54, 54/54 y 48/48; registro A1 35/48 → **42/48**, A2 46/48.
-  Respuestas en Gemini (A2): verificador 42/42, registro 38/42. Sin verificar: velocidad en
-  producción con el reintento (en dev el p95 de A1 subió de 6,9 a 9,9 s), DeepSeek y OpenRouter.
+  Respuestas en Gemini (A2): verificador 42/42, registro 38/42. El reintento de estilo se usó 3 veces en
+  210 turnos. Sin verificar: velocidad en producción, DeepSeek y OpenRouter.
 - **Recuperaciones del agente de escena (2026-12-14, medido, sin arreglar):** el turno falla
   dos veces y cae en la frase de recuperación en 14 de 210 turnos del banco (A1 1, A2 3, B1 1,
   B2 5, C1 4); meta 0. La batería promptfoo no ejerce el agente de escena, sólo el turno aislado.

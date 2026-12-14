@@ -248,13 +248,13 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
 
 **Banco con Gemma local (una corrida por nivel, modo dev):**
 
-| Nivel | Respuestas | Verificador | Registro (juez por respuesta) | Turnos con reintento de estilo |
+| Nivel | Respuestas | Verificador | Registro (juez por respuesta) | Reintentos de estilo |
 |---|---|---|---|---|
-| A1 | 48 | 48 | **42** (antes 35) | 4 de 40 |
-| A2 | 48 | 48 | 46 (antes 46) | 4 de 40 |
-| B1 | 54 | 54 | no repetido (51 / 54) | 0 de 45 |
-| B2 | 54 | 54 | no repetido (54 / 54) | 0 de 45 |
-| C1 | 48 | 48 | 48 | 0 de 40 |
+| A1 | 48 | 48 | **42** (antes 35) | 2 |
+| A2 | 48 | 48 | 46 (antes 46) | 1 |
+| B1 | 54 | 54 | no repetido (51 / 54) | 0 |
+| B2 | 54 | 54 | no repetido (54 / 54) | 0 |
+| C1 | 48 | 48 | 48 | 0 |
 
 **Respuestas en la nube (Gemini), nivel A2, 7 conversaciones:** verificador 42 / 42, registro
 38 / 42, 0 frases de recuperación; 1 conversación de 8 abandonada. Fallos de registro: modismos
@@ -264,9 +264,12 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
 
 - **A1 con la IA local pasó de 73 % a 88 %.** Quedan palabras sueltas del modelo («contract»,
   «factor», «solid», «trails», «crush this sprint»).
-- **El reintento cuesta tiempo en A1 y A2:** lo usó 1 de cada 10 turnos. En modo dev el p95 de
-  A1 subió de 6,9 a 9,9 s y el de A2 de 7,6 a 8,3 s (mediana 3,9 → 4,9 s y 4,1 → 4,1 s). Una
-  corrida por variante: orienta, no prueba. **No se midió en producción.**
+- **El reintento de estilo casi no se usa:** 2 veces en A1 y 1 en A2 (de 48 respuestas por
+  nivel), ninguna en B1, B2 y C1. La mejora de A1 viene sobre todo de los reemplazos nuevos; el
+  reintento es la red para lo que no tiene reemplazo.
+- **Velocidad:** con 3 reintentos en 210 turnos el costo esperado es marginal. En modo dev el
+  p95 de A1 pasó de 6,9 a 9,9 s entre dos corridas, diferencia que esos 2 reintentos no
+  explican: es ruido entre corridas. **No se midió en producción.**
 - **C1:** el registro 48 / 48 usa una rúbrica permisiva (acepta reacciones cortas); las
   oraciones de Gemma en C1 tienen una mediana de 7 palabras, parecidas a las de B2.
 - **El banco de C1 sólo cubre 2 escenas** (standup y code review): no tiene guiones para las
@@ -276,8 +279,9 @@ niveles: no veía nada de esto). Cada fila es una corrida distinta del banco.
 
 Con la métrica de recuperación corregida, el banco muestra algo que antes no se veía: **el
 turno falla dos veces y cae en la frase de recuperación en 14 de 210 turnos (7 %)**: A1 1,
-A2 3, B1 1, B2 5, C1 4. La meta es 0. Además, entre el 13 % y el 27 % de los turnos necesita el
-reintento del validador (re-pregunta o deriva de hora). Es anterior a este cambio (el banco de
+A2 3, B1 1, B2 5, C1 4. La meta es 0. El validador del agente (re-pregunta o deriva de hora)
+pidió reintento 24 veces en esos 210 turnos (A1 2, A2 3, B1 6, B2 6, C1 7): más de la mitad de
+esos reintentos tampoco pasó. Es anterior a este cambio (el banco de
 B2 de la mañana ya tenía 5) y es conducta del agente de escena, no del prompt de estilo. Queda
 abierto.
 

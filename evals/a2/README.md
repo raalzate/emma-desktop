@@ -71,6 +71,6 @@ funcionan igual que en `evals/a1/README.md`.
   cambio de prompt; con la redacción llana 26/30 («frustrating» dos veces), y
   **28/30** tras agregar «frustrating» → «hard» al reemplazo.
 - **2026-12-14, reintento de estilo (#405):** batería con Claude **30/30**. Gemma
-  local: verificador 48 de 48, registro 46 de 48; 4 de 40 turnos usaron el reintento.
+  local: verificador 48 de 48, registro 46 de 48; el reintento se usó 1 vez.
   Con las respuestas en Gemini (7 conversaciones): verificador 42 de 42, registro
   38 de 42 («dive right in», «keep this momentum going»).
