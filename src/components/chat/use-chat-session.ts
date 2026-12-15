@@ -8,6 +8,8 @@
  * `onSnapshot` emite el estado tras cada cambio para que el padre lo persista.
  */
 
+import { sceneVeto } from "@/domain/chat/scene-veto";
+import { traceRejection } from "@/lib/ai/llm-trace";
 import { plainWordingFor } from "@/domain/cefr/plain-wording";
 import { styleRetryNudge } from "@/domain/cefr/level-reply-check";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,14 +27,12 @@ import {
   coverItem,
   createSceneState,
   deepeningTarget,
-  isReaskingCovered,
   isSceneComplete,
   sceneProgress,
   type SceneState,
 } from "@/domain/chat/scene-state";
 import { resolveSceneClose, shouldWrapUp } from "@/domain/chat/scene-closing";
 import { buildRecastCue } from "@/domain/chat/recast";
-import { detectTimeDrift } from "@/domain/chat/scene-fidelity";
 import { learnerQuestionOf } from "@/domain/chat/learner-question";
 import { readStoredScene } from "@/domain/chat/chat-conversation";
 import { situationsFor } from "@/domain/situations/situations-catalog";
@@ -403,6 +403,13 @@ export function useChatSession(d: Deps) {
         learnerQuestion: learnerQuestionOf(clean),
         turn,
       });
+      const vetoOf = (r: string) =>
+        sceneVeto(r, {
+          state: sceneState.current,
+          facts: judgeFacts(contract, situation),
+          learnerMessage: clean,
+          deepeningOn: deepen ? deepeningTarget(sceneState.current)?.id : undefined,
+        });
       const reply = await runtime.chatTurn({
         system: system.current,
         history: prior,
@@ -423,10 +430,10 @@ export function useChatSession(d: Deps) {
         // tumbaba las dos generaciones y la escena caía en la recuperación.
         // Más el chequeo determinista de horas contra los hechos generados (el
         // juez LLM se retiró en T6 de #323: rechazaba líneas correctas).
-        validateReply: (r) =>
-          !isReaskingCovered(r, sceneState.current, {
-            deepeningOn: deepen ? deepeningTarget(sceneState.current)?.id : undefined,
-          }) && !detectTimeDrift(r, judgeFacts(contract, situation)),
+        validateReply: (r) => vetoOf(r) === null,
+        // Diagnóstico (#406): qué rechazó cada generación que no llegó al aprendiz.
+        onRejected: (e) =>
+          traceRejection({ ...e, reason: e.reason === "validator" ? (vetoOf(e.reply) ?? "validator") : e.reason }),
         // Reparación: la orden es decir lo mismo más simple, así que los
         // guardias anti-repetición no pueden vetar la respuesta (si lo hacen,
         // el turno cae en la recuperación y la escena parece amnésica).

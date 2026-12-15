@@ -23,7 +23,7 @@ import {
 } from "@/application/tutor/get-tutor-context-use-case";
 import type { PracticeRecommendation } from "@/domain/tutor/practice-recommender";
 import { isCefrLevel } from "@/domain/cefr/cefr-ladder";
-import { runChatTurn } from "@/application/chat/run-chat-turn-use-case";
+import { runChatTurn, type ReplyRejection } from "@/application/chat/run-chat-turn-use-case";
 import { runKickoff } from "@/application/chat/simulation-kickoff-use-case";
 import { observeTurn, quickObservation, type ObserveTurnArgs } from "@/application/chat/observe-turn-use-case";
 import { teach, type TeachArgs } from "@/application/english-teacher/teach-use-case";
@@ -91,7 +91,7 @@ export interface EmmaRuntime {
     /** Categorías de error débiles del aprendiz (ver tutorContext): activa TUTOR AWARENESS. */
     weakErrorCategories?: string[];
   }): string;
-  chatTurn(a: { system: string; history: ChatTurn[]; userMessage: string; sessionId?: string; characterAnchor?: string; sceneCue?: string; validateReply?: (reply: string) => boolean; allowRestate?: boolean; rewriteReply?: (reply: string) => string; styleRetry?: (reply: string) => string | null; learnerLevel?: string; onToken?: (c: string) => void }): Promise<string>;
+  chatTurn(a: { system: string; history: ChatTurn[]; userMessage: string; sessionId?: string; characterAnchor?: string; sceneCue?: string; validateReply?: (reply: string) => boolean; allowRestate?: boolean; rewriteReply?: (reply: string) => string; styleRetry?: (reply: string) => string | null; learnerLevel?: string; onRejected?: (event: ReplyRejection) => void; onToken?: (c: string) => void }): Promise<string>;
   kickoff(system: string, sessionId?: string, learnerName?: string, style?: { rewriteReply?: (reply: string) => string; styleRetry?: (reply: string) => string | null }): Promise<string>;
   /** Observa el turno del aprendiz: el LLM etiqueta, el código decide. */
   observeTurn(a: Omit<ObserveTurnArgs, "llm">): ReturnType<typeof observeTurn>;

@@ -515,3 +515,78 @@ describe("runChatTurn — recuperación por nivel", () => {
   });
 });
 
+// #406: para diagnosticar las recuperaciones hay que saber QUÉ rechazó cada generación.
+describe("runChatTurn — onRejected", () => {
+  const base = { system: "system", userMessage: "I work on the login page." };
+
+  it("avisa cuando el validador veta, con el intento y la respuesta ya limpia", async () => {
+    const seen: unknown[] = [];
+    const llm: LlmGenerate = async () => "Nice. What do you do today?";
+    await runChatTurn({ llm, ...base, history: [], validateReply: () => false, onRejected: (e) => seen.push(e) });
+    expect(seen).toEqual([
+      { attempt: 1, reason: "validator", reply: "Nice. What do you do today?" },
+      { attempt: 2, reason: "validator", reply: "Nice. What do you do today?" },
+    ]);
+  });
+
+  it("nombra el guardia cuando la respuesta repite una línea propia", async () => {
+    const seen: { reason: string }[] = [];
+    const llm: LlmGenerate = async () => "Tell me about the login page.";
+    await runChatTurn({
+      llm,
+      ...base,
+      history: [{ role: "assistant", content: "Tell me about the login page." }],
+      onRejected: (e) => seen.push(e),
+    });
+    expect(seen.map((e) => e.reason)).toEqual(["repeated-opener", "repeated-opener"]);
+  });
+
+  it("no avisa cuando la respuesta pasa", async () => {
+    const onRejected = vi.fn();
+    const llm: LlmGenerate = async () => "Nice. What do you do today?";
+    await runChatTurn({ llm, ...base, history: [], onRejected });
+    expect(onRejected).not.toHaveBeenCalled();
+  });
+});
+
+// #406: si el validador veta las dos generaciones, la parte que NO pregunta
+// suele ser una buena respuesta («My talk is tomorrow morning.»). Vale más que
+// la frase de recuperación.
+describe("runChatTurn — rescate antes de la recuperación", () => {
+  const base = { system: "system", history: [], userMessage: "When is your talk?" };
+  const vetoQuestions = (r: string): boolean => !/sessions\?/.test(r);
+
+  it("conserva la afirmación y descarta la pregunta vetada", async () => {
+    const llm: LlmGenerate = async () =>
+      "My talk is tomorrow morning, right after the lunch break. Are you planning to stick around for the afternoon sessions?";
+    const reply = await runChatTurn({ llm, ...base, validateReply: vetoQuestions });
+    expect(reply).toBe("My talk is tomorrow morning, right after the lunch break.");
+  });
+
+  it("prefiere el rescate del reintento, que es el más reciente", async () => {
+    let n = 0;
+    const llm: LlmGenerate = async () =>
+      ++n === 1 ? "My talk is on Thursday. Which sessions?" : "My talk is tomorrow morning. Any sessions?";
+    const reply = await runChatTurn({ llm, ...base, validateReply: vetoQuestions });
+    expect(reply).toBe("My talk is tomorrow morning.");
+  });
+
+  it("si sólo había una pregunta, cae en la frase de recuperación", async () => {
+    const llm: LlmGenerate = async () => "Which sessions?";
+    const reply = await runChatTurn({ llm, ...base, validateReply: vetoQuestions });
+    expect(reply).toBe("Got it. Tell me a bit more about that.");
+  });
+
+  it("no rescata un resto que el validador también veta", async () => {
+    const llm: LlmGenerate = async () => "The demo is at 3 PM. Which sessions?";
+    const reply = await runChatTurn({ llm, ...base, validateReply: (r) => !/3 PM|sessions/.test(r) });
+    expect(reply).toBe("Got it. Tell me a bit more about that.");
+  });
+
+  it("no rescata una coletilla de dos palabras", async () => {
+    const llm: LlmGenerate = async () => "I see. Which sessions?";
+    const reply = await runChatTurn({ llm, ...base, validateReply: vetoQuestions });
+    expect(reply).toBe("Got it. Tell me a bit more about that.");
+  });
+});
+

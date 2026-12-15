@@ -4,7 +4,7 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `feat/brechas-evaluacion` sobre `main` en `c25c059`; 3 097 pruebas)
+- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `fix/recuperaciones-agente` sobre `main` en `6e653dd`; 3 118 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
@@ -27,9 +27,13 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   dev: verificador 48/48, 48/48, 54/54, 54/54 y 48/48; registro A1 35/48 → **42/48**, A2 46/48.
   Respuestas en Gemini (A2): verificador 42/42, registro 38/42. El reintento de estilo se usó 3 veces en
   210 turnos. Sin verificar: velocidad en producción, DeepSeek y OpenRouter.
-- **Recuperaciones del agente de escena (2026-12-14, medido, sin arreglar):** el turno falla
-  dos veces y cae en la frase de recuperación en 14 de 210 turnos del banco (A1 1, A2 3, B1 1,
-  B2 5, C1 4); meta 0. La batería promptfoo no ejerce el agente de escena, sólo el turno aislado.
+- **Recuperaciones del agente de escena (2026-12-14, #406):** eran 14 de 210 turnos del banco
+  (A1 1, A2 3, B1 1, B2 5, C1 4). La traza ahora nombra qué rechazó cada respuesta: todos los
+  rechazos eran el veto de re-pregunta sobre respuestas correctas. Con el veto acotado y el
+  rescate de la afirmación, una corrida del banco por nivel (Gemma local, dev): **0 de 210**;
+  reintentos del validador 24 → 15; 6 turnos quedaron sólo con la afirmación, sin pregunta.
+  1 turno de B1 sin respuesta por tiempo (máquina cargada; los tiempos de esta corrida no son
+  comparables). La batería promptfoo no ejerce el agente de escena, sólo el turno aislado.
 - **Actualización desde la app en macOS, de punta a punta (2026-12-14):** un build empaquetado
   como 0.13.5 (sin firmar, perfil aislado, fuera de `/Applications`) detectó la 0.13.6 publicada,
   bajó el `.dmg` (685 MB) a Descargas con progreso, verificó el sha512 contra `latest-mac.yml`,
