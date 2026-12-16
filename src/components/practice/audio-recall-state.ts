@@ -22,6 +22,8 @@ export interface AudioRecallState {
   result: DictationResult | null;
   recording: boolean;
   attemptUrl: string | null;
+  /** Mensaje (en inglés) si el micrófono no se pudo abrir. */
+  error: string | null;
 }
 
 export type AudioRecallAction =
@@ -31,7 +33,13 @@ export type AudioRecallAction =
   | { type: "submit" }
   | { type: "goRead" }
   | { type: "recordStarted" }
-  | { type: "recordStopped"; url: string };
+  | { type: "recordStopped"; url: string }
+  | { type: "recordFailed"; message: string };
+
+/** Mensaje de producto cuando `recorder.start()` falla (permiso denegado o sin micrófono). */
+export function micErrorMessage(_error: unknown): string {
+  return "The microphone isn't available. Allow microphone access for EMMA in your system settings, then try again.";
+}
 
 /** La comparación A/B (Read aloud) va siempre a 1x; la velocidad elegida aplica sólo al dictado. */
 export function playbackRateFor(step: AudioStep, rate: PlaybackRate): PlaybackRate {
@@ -43,7 +51,7 @@ export function stepsFor(hasClip: boolean): AudioStep[] {
 }
 
 export function initialAudioRecallState(hasClip: boolean): AudioRecallState {
-  return { step: stepsFor(hasClip)[0], rate: 1, typed: "", result: null, recording: false, attemptUrl: null };
+  return { step: stepsFor(hasClip)[0], rate: 1, typed: "", result: null, recording: false, attemptUrl: null, error: null };
 }
 
 export function audioRecallReducer(
@@ -64,9 +72,11 @@ export function audioRecallReducer(
     case "goRead":
       return state.result ? { ...state, step: "read" } : state;
     case "recordStarted":
-      return { ...state, recording: true };
+      return { ...state, recording: true, error: null };
     case "recordStopped":
-      return { ...state, recording: false, attemptUrl: action.url };
+      return { ...state, recording: false, attemptUrl: action.url, error: null };
+    case "recordFailed":
+      return { ...state, recording: false, error: action.message };
   }
 }
 

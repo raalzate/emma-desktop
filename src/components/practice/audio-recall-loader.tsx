@@ -3,8 +3,8 @@
 /**
  * Contenedor de la tarjeta de audio en el repaso: carga el clip de referencia
  * con `runtime.audio.load` como URL de objeto (se revoca al desmontar), cablea
- * el reproductor y el grabador reales y, al terminar, guarda el intento de
- * lectura. Sin clip (borrado o perdido) `AudioRecallCard` degrada a texto.
+ * el reproductor y el grabador reales y, al detener la grabación guarda el
+ * intento de lectura (una sola vez). Sin clip (borrado o perdido) `AudioRecallCard` degrada a texto.
  * Cableado fino: se verifica por CDP en la app real.
  */
 
@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioRecallCard, type ClipRecorder } from "@/components/practice/audio-recall-card";
 import { createClipPlayer } from "@/components/practice/clip-player";
 import { useClipRecorder, type RecordedAttempt } from "@/components/practice/use-clip-recorder";
-import { saveReadingAttempt } from "@/components/practice/audio-review-attempt";
+import { createAttemptSaver } from "@/components/practice/audio-review-attempt";
 import { CLIP_MIME } from "@/domain/audio/audio-clip";
 import type { RecallVerdict } from "@/domain/srs/recall-check";
 import type { SrsCard } from "@/domain/srs/srs-card";
@@ -46,13 +46,17 @@ interface Props {
   card: SrsCard;
   audio: AudioFacade;
   onGrade: (correct: boolean, verdict: RecallVerdict) => void;
+  /** Un intento de lectura quedó guardado en disco (dispara el aviso de privacidad). */
+  onAttemptSaved?: () => void;
 }
 
-export function AudioRecallLoader({ card, audio, onGrade }: Props) {
+export function AudioRecallLoader({ card, audio, onGrade, onAttemptSaved }: Props) {
   const clipUrl = useClipUrl(audio, card.audioId);
   const player = useMemo(createClipPlayer, []);
   const attemptRecorder = useClipRecorder();
   const lastAttempt = useRef<RecordedAttempt | null>(null);
+  // El intento se guarda al detener la grabación; Finish sólo espera ese guardado.
+  const saver = useMemo(() => createAttemptSaver(audio, card), [audio, card]);
   useEffect(() => () => player.stop(), [player]);
 
   // El envoltorio recuerda los bytes del último intento para guardarlos al terminar.
@@ -62,10 +66,13 @@ export function AudioRecallLoader({ card, audio, onGrade }: Props) {
       stop: async () => {
         const attempt = await attemptRecorder.stop();
         lastAttempt.current = attempt;
+        void saver.save(attempt).then((id) => {
+          if (id) onAttemptSaved?.();
+        });
         return attempt;
       },
     }),
-    [attemptRecorder],
+    [attemptRecorder, saver, onAttemptSaved],
   );
 
   if (clipUrl === undefined) return <p className="text-sm text-muted-foreground">Loading audio…</p>;
@@ -77,7 +84,7 @@ export function AudioRecallLoader({ card, audio, onGrade }: Props) {
       player={player}
       recorder={recorder}
       onGrade={(correct, verdict) => {
-        void saveReadingAttempt(audio, card, lastAttempt.current).finally(() => onGrade(correct, verdict));
+        void saver.save(lastAttempt.current).finally(() => onGrade(correct, verdict));
       }}
     />
   );

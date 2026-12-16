@@ -7,7 +7,7 @@ import { AudioStorageView, type AudioStorageViewProps } from "@/components/setti
 const noop = () => {};
 const base: AudioStorageViewProps = {
   usage: { count: 3, bytes: 2 * 1024 * 1024 },
-  groups: [{ conversationId: "c1", count: 2, bytes: 1024 * 1024 }, { conversationId: null, count: 1, bytes: 1024 * 1024 }],
+  groups: [{ conversationId: "c1", label: "Daily Standup", count: 2, bytes: 1024 * 1024 }, { conversationId: null, label: "Practice attempts", count: 1, bytes: 1024 * 1024 }],
   capBytes: 100 * 1024 * 1024,
   capInput: "500",
   capError: null,
@@ -19,6 +19,12 @@ const base: AudioStorageViewProps = {
 const render = (p: Partial<AudioStorageViewProps> = {}) => renderToStaticMarkup(createElement(AudioStorageView, { ...base, ...p }));
 
 describe("AudioStorageView", () => {
+  it("rotula el grupo con su etiqueta (el título de la escena), no con el UUID", () => {
+    const html = render();
+    expect(html).toContain("Daily Standup");
+    expect(html).not.toContain("Conversation c1");
+  });
+
   it("muestra conteo y megas usados", () => {
     const html = render();
     expect(html).toContain("3 clips");

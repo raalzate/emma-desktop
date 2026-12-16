@@ -61,6 +61,19 @@ describe("runSetupCheck", () => {
     expect(Math.max(...fase1) + Math.max(...fase2)).toBeLessThanOrEqual(30000);
   });
 
+  it("una medición que supera el tope se clasifica timeout aunque el temporizador se haya frenado", async () => {
+    let t = 1000;
+    const clock = { ...relojFalso(), now: () => t };
+    const probe = sondaFalsa({
+      probeVoice: async () => {
+        t += PROBE_TIMEOUT_MS.voice + 1; // el temporizador nunca disparó (p. ej. ventana en segundo plano)
+        return VOZ_OK;
+      },
+    });
+    const d = await runSetupCheck({ ...base, probe, repo: repoFalso(), clock });
+    expect(d.probes.find((x) => x.probe === "voice")?.causes).toContain("voice-timeout");
+  });
+
   it("una sonda que agota su tope se marca timeout y no aborta las demás", async () => {
     let senal: AbortSignal | undefined;
     const probe = sondaFalsa({ probeVoice: (s) => { senal = s; return colgada(); } });

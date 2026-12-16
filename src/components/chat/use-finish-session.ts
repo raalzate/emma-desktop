@@ -31,6 +31,8 @@ interface Args {
   messages: ChatTurn[];
   /** Turno → clip de voz del aprendiz: el error de ese turno lleva su audio al repaso. */
   clipOfTurn?: Record<number, string>;
+  /** Resuelve cuando los clips en guardado ya están en `clipOfTurn` (el cierre los espera). */
+  clipsSettled?: () => Promise<void>;
   /** Narrativa del contrato de escena (la misma franja SCENE que vio el aprendiz). */
   narrative?: string | null;
 }
@@ -88,6 +90,7 @@ export function useFinishSession(a: Args) {
   const finish = async () => {
     setRunning(true);
     const metric = { turns: a.turns, errors: a.errors.length };
+    await a.clipsSettled?.();
     const { report, lesson, recommendations, correctionsCount } = await a.runtime.finishSession({
       scenario: a.scenario, metric, errors: a.errors, level: a.level,
       situation: a.situation, situationTitle: a.situation?.title,

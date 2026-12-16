@@ -19,7 +19,7 @@ import {
   removeConversationClips,
 } from "@/application/audio/manage-audio-use-case";
 import { recordAttempt } from "@/application/audio/record-attempt-use-case";
-import { saveLearnerTurn } from "@/application/audio/save-learner-turn-use-case";
+import { saveLearnerTurn, type SaveLearnerTurnArgs } from "@/application/audio/save-learner-turn-use-case";
 import type { AudioPrefs, IAudioPrefsRepository } from "@/infrastructure/persistence/audio-prefs-repository";
 
 export interface AudioFacade {
@@ -29,6 +29,8 @@ export interface AudioFacade {
     transcript: string;
     data: Uint8Array;
     durationMs: number;
+    /** El clip no se guardó (la tarjeta de texto sí): para avisar al aprendiz. */
+    onClipNotSaved?: SaveLearnerTurnArgs["onClipNotSaved"];
   }): Promise<string | null>;
   captureEmmaPhrases(a: {
     voicer: IPhraseVoicer;

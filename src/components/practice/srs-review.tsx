@@ -10,7 +10,7 @@
  * `today` = días desde epoch, igual que el resto del dominio Leitner.
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Layers, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FlipReveal, ItemTransition } from "@/components/motion";
@@ -39,9 +39,11 @@ import {
   type RecallVerdict,
   type ReviewResult,
 } from "@/domain/srs/recall-check";
-import { countDueByMode, type ModeCounts, type ReviewMode } from "@/domain/srs/review-mode";
+import { countDueByMode, initialReviewMode, type ModeCounts, type ReviewMode } from "@/domain/srs/review-mode";
 import { CorrectionLine } from "@/components/practice/correction-line";
 import { AudioRecallLoader } from "@/components/practice/audio-recall-loader";
+import { createAudioNoticeGate } from "@/components/audio/audio-notice-gate";
+import { AudioPrivacyNotice } from "@/components/audio/audio-privacy-notice";
 import { ReviewModeSelector } from "@/components/practice/review-mode-selector";
 import { startReviewSession, answerCard } from "@/application/srs/review-session-use-case";
 
@@ -112,6 +114,9 @@ export function SrsReview({ runtime, onChange }: Props) {
   const [pool, setPool] = useState<Record<ReviewMode, SrsCard[]> | null>(null);
   const [counts, setCounts] = useState<ModeCounts | null>(null);
   const [mode, setMode] = useState<ReviewMode>("text");
+  // El repaso también graba (lectura en voz alta): mismo aviso de privacidad que el chat.
+  const noticeGate = useMemo(() => createAudioNoticeGate(runtime.audio), [runtime.audio]);
+  const onAttemptSaved = useCallback(() => void noticeGate.clipSaved(), [noticeGate]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("recall");
   const [typed, setTyped] = useState("");
@@ -134,22 +139,27 @@ export function SrsReview({ runtime, onChange }: Props) {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const load = (m: ReviewMode) => startReviewSession({ repo: runtime.repos.srs, today: todayAsDays(), mode: m });
-      const [text, audio, mixed, all] = await Promise.all([
-        load("text"),
-        load("audio"),
-        load("mixed"),
-        runtime.repos.srs.loadCards(),
-      ]);
+      const all = (await runtime.repos.srs.loadCards()) as SrsCard[];
+      // Una tarjeta de audio cuyo clip se borró se repasa como texto.
+      const audioIds = all.flatMap((c) => (c.kind === "audio-recall" && c.audioId ? [c.audioId] : []));
+      // Si la consulta falla no se sabe qué clips hay: se asume que están (undefined),
+      // en vez de pasar todo el audio a texto.
+      const clips = await runtime.audio.has(audioIds).catch(() => undefined);
+      const load = (m: ReviewMode) =>
+        startReviewSession({ repo: runtime.repos.srs, today: todayAsDays(), mode: m, clipsAvailable: clips });
+      const [text, audio, mixed] = await Promise.all([load("text"), load("audio"), load("mixed")]);
       if (!alive) return;
+      const dueCounts = countDueByMode(all, todayAsDays(), clips);
       // Los conteos del selector no llevan el tope de 15 de la sesión.
-      setCounts(countDueByMode(all as SrsCard[], todayAsDays()));
+      setCounts(dueCounts);
       // Las tarjetas nacidas de una reformulación del corrector no enseñan nada.
       setPool({
         text: text.filter(isTeachableCard),
         audio: audio.filter(isTeachableCard),
         mixed: mixed.filter(isTeachableCard),
       });
+      // Abre donde hay algo vencido (sólo audio ⇒ audio), no en un «Text (0)» vacío.
+      setMode(initialReviewMode(dueCounts));
     })();
     return () => {
       alive = false;
@@ -262,6 +272,7 @@ export function SrsReview({ runtime, onChange }: Props) {
   if (current.kind === "audio-recall") {
     return (
       <div className="space-y-3">
+        <AudioPrivacyNotice gate={noticeGate} />
         {index === 0 && phase === "recall" && selector}
         <ItemTransition itemKey={index}>
           {phase === "recall" ? (
@@ -270,6 +281,7 @@ export function SrsReview({ runtime, onChange }: Props) {
               card={current}
               audio={runtime.audio}
               onGrade={(correct, verdict) => void grade(correct, verdict)}
+              onAttemptSaved={onAttemptSaved}
             />
           ) : (
             <Card className="rounded-bubble">

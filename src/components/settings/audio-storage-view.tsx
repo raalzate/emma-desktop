@@ -130,7 +130,7 @@ export function AudioStorageView(p: AudioStorageViewProps) {
                   <Chevron className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">
-                      {g.conversationId ? `Conversation ${g.conversationId.slice(0, 8)}` : "Practice attempts"}
+                      {g.label}
                     </span>
                     <span className="block text-xs text-muted-foreground">{plural(g.count)} · {formatSize(g.bytes)}</span>
                   </span>

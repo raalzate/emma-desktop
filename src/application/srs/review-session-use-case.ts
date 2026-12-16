@@ -22,14 +22,17 @@ export async function startReviewSession({
   today,
   limit = DEFAULT_SESSION_LIMIT,
   mode = "text",
+  clipsAvailable,
 }: {
   repo: ISrsRepository;
   today: number;
   limit?: number;
   mode?: ReviewMode;
+  /** Ids de clip que siguen en disco: una tarjeta de audio sin clip cuenta como texto. */
+  clipsAvailable?: ReadonlySet<string>;
 }): Promise<SrsCard[]> {
   const cards = await repo.loadCards();
-  const due = filterByMode(dueCards(cards, today) as SrsCard[], mode);
+  const due = filterByMode(dueCards(cards, today) as SrsCard[], mode, clipsAvailable);
   const sorted = [...due].sort((a, b) => a.box - b.box);
   return sorted.slice(0, limit);
 }

@@ -64,3 +64,32 @@ describe("summarizeReview", () => {
     expect(summary.messageEs.length).toBeGreaterThan(0);
   });
 });
+
+describe("checkRecall: dictado de oído (audio-recall)", () => {
+  const dictado = (back: string) => ({ kind: "audio-recall" as const, front: "Listen and type what you hear.", back });
+
+  it("no exige puntuación interna ni rayas", () => {
+    const card = dictado("Daily Standup — Quiet sprint morning.");
+    expect(checkRecall(card, "daily standup quiet sprint morning")).toBe("correct");
+  });
+
+  it("no exige tildes ni comas", () => {
+    const card = dictado("You're talking with Sofía Torres, your Scrum Master.");
+    expect(checkRecall(card, "You are talking with Sofia Torres your Scrum Master")).toBe("correct");
+  });
+
+  it("la contracción y su forma expandida suenan igual (en ambos sentidos)", () => {
+    expect(checkRecall(dictado("I do not know"), "I don't know")).toBe("correct");
+    expect(checkRecall(dictado("I'm ready, we'll go"), "I am ready we will go")).toBe("correct");
+    expect(checkRecall(dictado("I can't go"), "I cannot go")).toBe("correct");
+  });
+
+  it("una palabra distinta sigue siendo incorrecta", () => {
+    expect(checkRecall(dictado("Quiet sprint morning"), "loud sprint morning")).toBe("wrong");
+  });
+
+  it("otros tipos de tarjeta NO se vuelven permisivos", () => {
+    const card = { kind: "collocation" as const, front: "f", back: "You're ready." };
+    expect(checkRecall(card, "you are ready")).not.toBe("correct");
+  });
+});

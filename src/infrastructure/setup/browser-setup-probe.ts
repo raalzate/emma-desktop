@@ -120,12 +120,16 @@ async function probeAi(deps: BrowserProbeDeps, signal: AbortSignal, progress?: A
   if (!readiness.ready) return { ...context, status: "error", detail: `Engine not ready: ${readiness.reason}` };
 
   let loadMs: number | undefined;
+  // Si la carga en frío se comió el presupuesto, un tope en la inferencia es
+  // «sigue cargando» (ai-loading), no un modelo lento (ai-timeout).
+  let warmedUp = false;
   if (needsWarmUp(deps, context)) {
     progress?.({ ...context, loadingModel: true });
     try {
       const loaded = await warm(deps, signal);
       if (loaded === ABORTED) return { ...context, status: "timeout", loadingModel: true };
       loadMs = loaded;
+      warmedUp = true;
     } catch (error) {
       if (isAbort(error) || signal.aborted) return { ...context, status: "timeout", loadingModel: true };
       return { ...context, status: "error", detail: detailOf(error) };
@@ -139,13 +143,15 @@ async function probeAi(deps: BrowserProbeDeps, signal: AbortSignal, progress?: A
       deps.llm({ prompt: AI_PROMPT, maxTokens: AI_MAX_TOKENS, priority: "interactive", signal }),
       signal,
     );
-    if (reply === ABORTED) return { ...context, status: "timeout" };
+    if (reply === ABORTED) return { ...context, status: "timeout", ...(warmedUp && { loadingModel: true }) };
     const ms = elapsed(deps, started);
     // La respuesta del LLM es entrada externa: sólo cuenta un string con contenido.
     const valid = typeof reply === "string" && reply.trim().length > 0;
     return { ...context, status: valid ? "ok" : "empty", ms, ...(loadMs !== undefined && { loadMs }) };
   } catch (error) {
-    if (isAbort(error) || signal.aborted) return { ...context, status: "timeout" };
+    if (isAbort(error) || signal.aborted) {
+      return { ...context, status: "timeout", ...(warmedUp && { loadingModel: true }) };
+    }
     return { ...context, status: "error", detail: detailOf(error) };
   }
 }

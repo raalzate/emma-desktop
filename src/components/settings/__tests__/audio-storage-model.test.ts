@@ -80,3 +80,18 @@ describe("etiquetas de clip", () => {
     expect(formatClipDate(Date.UTC(2026, 10, 10, 12))).toBe("2026-11-10");
   });
 });
+
+describe("rótulo del grupo (hallazgo 13)", () => {
+  it("usa el título de la conversación cuando se conoce", () => {
+    const g = groupByConversation([clip("a", "93512f6a-1111", 10)], new Map([["93512f6a-1111", "Job interview · Salary talk"]]));
+    expect(g[0].label).toBe("Job interview · Salary talk");
+  });
+
+  it("sin título conserva el respaldo con el prefijo del id", () => {
+    expect(groupByConversation([clip("a", "93512f6a-1111", 10)])[0].label).toBe("Conversation 93512f6a");
+  });
+
+  it("los intentos sueltos se rotulan Practice attempts", () => {
+    expect(groupByConversation([clip("a", undefined, 10)])[0].label).toBe("Practice attempts");
+  });
+});

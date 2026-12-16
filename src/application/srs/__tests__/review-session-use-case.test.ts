@@ -114,3 +114,16 @@ describe("startReviewSession con modo (FR-010)", () => {
     expect(result.map((c) => c.id)).toEqual(["t1"]);
   });
 });
+
+describe("startReviewSession con clips disponibles (hallazgo 11)", () => {
+  const audio = (id: string, audioId: string) => card({ id, kind: "audio-recall", audioId });
+
+  it("una tarjeta de audio sin clip entra en la sesión de texto y no en la de audio", async () => {
+    const repo = createFakeRepo([audio("viva", "clip-1"), audio("huerfana", "clip-2")]);
+    const clipsAvailable = new Set(["clip-1"]);
+    const texto = await startReviewSession({ repo, today: 4, mode: "text", clipsAvailable });
+    const sonido = await startReviewSession({ repo, today: 4, mode: "audio", clipsAvailable });
+    expect(texto.map((c) => c.id)).toEqual(["huerfana"]);
+    expect(sonido.map((c) => c.id)).toEqual(["viva"]);
+  });
+});

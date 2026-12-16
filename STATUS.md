@@ -4,7 +4,7 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-14 (macOS local, rama `fix/recuperaciones-agente` sobre `main` en `6e653dd`; 3 118 pruebas)
+- **Fecha del último gate completo:** 2026-12-15 (macOS local, rama `fix/repaso-con-audio-hallazgos` sobre `main` en `059bdd9`; 3 175 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
@@ -27,6 +27,13 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   dev: verificador 48/48, 48/48, 54/54, 54/54 y 48/48; registro A1 35/48 → **42/48**, A2 46/48.
   Respuestas en Gemini (A2): verificador 42/42, registro 38/42. El reintento de estilo se usó 3 veces en
   210 turnos. Sin verificar: velocidad en producción, DeepSeek y OpenRouter.
+- **Repaso con audio, hallazgos de la evaluación (2026-12-15, #281):** arreglados 17 de los 20
+  hallazgos de la evaluación del 2026-11-16 (1–7, 9–14, 16, 17, 19, 20; el 18 en parte), con pruebas.
+  **Sin verificar en la app real:** sólo pruebas automáticas y smoke de producción; no se
+  repitió el recorrido en vivo de la evaluación. Decidido: el borrado es por conversación, que
+  equivale a un intento de una escena (8). Pendiente: reportar el fallo de micrófono al bus de
+  fallos en vivo, foco entre pasos y región de anuncios por sonda (18), y poner en la spec los
+  umbrales recalibrados (15).
 - **Recuperaciones del agente de escena (2026-12-14, #406):** eran 14 de 210 turnos del banco
   (A1 1, A2 3, B1 1, B2 5, C1 4). La traza ahora nombra qué rechazó cada respuesta: todos los
   rechazos eran el veto de re-pregunta sobre respuestas correctas. Con el veto acotado y el

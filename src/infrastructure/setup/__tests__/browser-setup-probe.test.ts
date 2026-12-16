@@ -263,6 +263,17 @@ describe("probeAi — carga en frío separada de la inferencia", () => {
     expect(r.loadingModel).toBeUndefined();
   });
 
+  it("la carga consumió el presupuesto: la inferencia abortada sigue siendo loadingModel, no un timeout del modelo", async () => {
+    const ctl = new AbortController();
+    const probe = createBrowserSetupProbe(
+      deps({ engineLoaded: () => false, warmUp: async () => {}, llm: () => new Promise(() => {}) }),
+    );
+    const pending = probe.probeAi(ctl.signal);
+    await new Promise((r) => setTimeout(r, 0));
+    ctl.abort();
+    await expect(pending).resolves.toMatchObject({ status: "timeout", loadingModel: true });
+  });
+
   it("si el calentamiento falla ⇒ error con detalle", async () => {
     const r = await createBrowserSetupProbe(
       deps({ engineLoaded: () => false, warmUp: async () => { throw new Error("sin GPU"); } }),

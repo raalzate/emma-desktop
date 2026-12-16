@@ -63,6 +63,7 @@ export function SetupCheckCard({ focus = null, onOpenTab }: SetupCheckCardProps)
           diagnosis={check.diagnosis}
           running={check.running}
           retesting={check.retesting}
+          firstRun={false}
           onContinue={() => {}}
           onContinueAnyway={() => {}}
           onRunAgain={() => void check.rerunAll()}

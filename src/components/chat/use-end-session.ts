@@ -73,6 +73,8 @@ interface Args {
   autoFinish: boolean;
   /** Turno → clip de voz del aprendiz (lo adjunta el cierre a las tarjetas de error). */
   clipOfTurn?: Record<number, string>;
+  /** Espera los guardados de clip pendientes antes de cerrar. */
+  clipsSettled?: () => Promise<void>;
   /** Narrativa del contrato de escena, para elegir las frases clave de la franja SCENE. */
   narrative?: string | null;
   /** Se guardó al menos una frase de EMMA (aviso de privacidad de una sola vez). */
@@ -108,6 +110,7 @@ export function useEndSession(a: Args) {
     errors: a.errors,
     messages: a.messages,
     clipOfTurn: a.clipOfTurn,
+    clipsSettled: a.clipsSettled,
     narrative: a.narrative,
   });
   const [open, setOpen] = useState(false);
