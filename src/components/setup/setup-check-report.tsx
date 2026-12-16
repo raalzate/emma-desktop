@@ -22,6 +22,8 @@ export interface SetupCheckReportProps {
   running: boolean;
   /** Sonda que se está repitiendo sola (H5). */
   retesting?: ProbeName | null;
+  /** Primer arranque: ofrece Continue / Continue anyway. En Ajustes va `false`. */
+  firstRun?: boolean;
   onContinue: () => void;
   onContinueAnyway: () => void;
   onRunAgain: () => void;
@@ -104,10 +106,10 @@ function PendingRow({ probe }: { probe: ProbeName }) {
 function Footer({ diagnosis, p }: { diagnosis: SetupDiagnosis; p: SetupCheckReportProps }) {
   return (
     <div className="flex flex-wrap gap-3">
-      {diagnosis.verdict === "pass" && (
+      {p.firstRun !== false && diagnosis.verdict === "pass" && (
         <Button type="button" title="Entra a EMMA: todo funciona." onClick={p.onContinue}>Continue</Button>
       )}
-      {diagnosis.verdict === "warn" && (
+      {p.firstRun !== false && diagnosis.verdict === "warn" && (
         <Button type="button" title="Entra a EMMA aunque haya avisos; puedes revisarlos luego en Ajustes." onClick={p.onContinueAnyway}>
           Continue anyway
         </Button>

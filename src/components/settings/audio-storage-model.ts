@@ -24,16 +24,26 @@ export function parseCapMb(input: string): CapParse {
 
 export interface ConversationGroup {
   conversationId: string | null;
+  /** Título de la conversación/escena; respaldo con el prefijo del id. */
+  label: string;
   count: number;
   bytes: number;
 }
 
+function groupLabel(conversationId: string | null, titles: ReadonlyMap<string, string>): string {
+  if (conversationId === null) return "Practice attempts";
+  return titles.get(conversationId) || `Conversation ${conversationId.slice(0, 8)}`;
+}
+
 /** Mayores primero; los clips sin conversación (intentos) quedan al final. */
-export function groupByConversation(clips: readonly AudioClipMeta[]): ConversationGroup[] {
+export function groupByConversation(
+  clips: readonly AudioClipMeta[],
+  titles: ReadonlyMap<string, string> = new Map(),
+): ConversationGroup[] {
   const map = new Map<string | null, ConversationGroup>();
   for (const c of clips) {
     const key = c.conversationId ?? null;
-    const g = map.get(key) ?? { conversationId: key, count: 0, bytes: 0 };
+    const g = map.get(key) ?? { conversationId: key, label: groupLabel(key, titles), count: 0, bytes: 0 };
     g.count += 1;
     g.bytes += c.bytes;
     map.set(key, g);

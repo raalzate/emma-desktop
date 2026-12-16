@@ -22,6 +22,7 @@ import {
   audioRecallReducer,
   gradeOf,
   initialAudioRecallState,
+  micErrorMessage,
   playbackRateFor,
   stepsFor,
   type AudioRecallAction,
@@ -58,6 +59,13 @@ export interface AudioRecallHandlers {
   onPlayReference: () => void;
   onPlayAttempt: () => void;
   onFinish: () => void;
+}
+
+/** Enter comprueba el dictado, como promete el placeholder. */
+export function handleDictationKey(event: { key: string; preventDefault(): void }, submit: () => void): void {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  submit();
 }
 
 const STEP_LABEL: Record<AudioStep, string> = { listen: "Listen", write: "Write", read: "Read aloud" };
@@ -147,6 +155,7 @@ function WriteStep({
       <Input
         value={state.typed}
         onChange={(e) => h.onTyped(e.target.value)}
+        onKeyDown={(e) => handleDictationKey(e, h.onSubmit)}
         disabled={result !== null}
         placeholder="Type what you heard · Enter to check"
         aria-label="Your dictation"
@@ -178,7 +187,12 @@ function WriteStep({
   );
 }
 
-function ReadStep({ state, h }: { state: AudioRecallViewState; h: AudioRecallHandlers }) {
+function recordingAnnouncement(state: AudioRecallViewState): string {
+  if (state.recording) return "Recording…";
+  return state.attemptUrl ? "Recording ready. You can play it back." : "";
+}
+
+function ReadStep({ state, h, hasReference }: { state: AudioRecallViewState; h: AudioRecallHandlers; hasReference: boolean }) {
   return (
     <div className="space-y-3">
       {state.result && <p className="rounded-md bg-primary-soft p-2 text-primary">{state.result.expected}</p>}
@@ -193,7 +207,13 @@ function ReadStep({ state, h }: { state: AudioRecallViewState; h: AudioRecallHan
           </Button>
         )}
       </div>
-      <AbPlayer attemptUrl={state.attemptUrl} onPlayReference={h.onPlayReference} onPlayAttempt={h.onPlayAttempt} />
+      <p className="sr-only" aria-live="polite">{recordingAnnouncement(state)}</p>
+      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      <AbPlayer
+        attemptUrl={state.attemptUrl}
+        onPlayReference={hasReference ? h.onPlayReference : undefined}
+        onPlayAttempt={h.onPlayAttempt}
+      />
       <Button className="gap-1" title="Termina la tarjeta y guarda el resultado" aria-label="Finish card" onClick={h.onFinish}>
         Finish <ArrowRight className="h-4 w-4" />
       </Button>
@@ -225,7 +245,7 @@ export function AudioRecallView({ card, clipUrl, state, handlers }: ViewProps) {
       <CardContent>
         {state.step === "listen" && <ListenStep state={state} h={handlers} />}
         {state.step === "write" && <WriteStep state={state} h={handlers} hint={hint} canListen={presentation.mode === "audio"} />}
-        {state.step === "read" && <ReadStep state={state} h={handlers} />}
+        {state.step === "read" && <ReadStep state={state} h={handlers} hasReference={clipUrl !== null} />}
       </CardContent>
     </Card>
   );
@@ -279,7 +299,10 @@ export function AudioRecallCard({ card, clipUrl, player, recorder, onGrade }: Pr
         onGoRead: () => dispatch({ type: "goRead" }),
         onRecord: () => {
           player.stop();
-          void recorder.start().then(() => dispatch({ type: "recordStarted" }));
+          recorder.start().then(
+            () => dispatch({ type: "recordStarted" }),
+            (error: unknown) => dispatch({ type: "recordFailed", message: micErrorMessage(error) }),
+          );
         },
         onStopRecord: () => void stopRecording(),
         onPlayReference: () => play(clipUrl),

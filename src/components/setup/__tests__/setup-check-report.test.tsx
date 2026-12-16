@@ -141,3 +141,13 @@ describe("RemediationButton", () => {
     expect(abierto).toContain("Turn on EMMA in the list.");
   });
 });
+
+describe("SetupCheckReport — fuera del primer arranque (hallazgo 12)", () => {
+  it("con firstRun=false no ofrece Continue ni Continue anyway, sólo Run again", () => {
+    for (const diagnosis of [verde(), conAdvertencia()]) {
+      const html = render({ diagnosis, firstRun: false });
+      expect(html).not.toContain("Continue");
+      expect(html).toContain("Run again");
+    }
+  });
+});

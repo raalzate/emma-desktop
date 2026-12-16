@@ -16,6 +16,8 @@ export function AudioStorageCard() {
   const audio = runtime?.audio ?? null;
   const { toast } = useToast();
   const [clips, setClips] = useState<AudioClipMeta[]>([]);
+  // Títulos de las conversaciones (escena · situación) para rotular los grupos.
+  const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
   const [capBytes, setCapBytes] = useState(DEFAULT_AUDIO_CAP_BYTES);
   const [capInput, setCapInput] = useState(String(DEFAULT_AUDIO_CAP_BYTES / MB));
   const [capError, setCapError] = useState<string | null>(null);
@@ -40,6 +42,12 @@ export function AudioStorageCard() {
   }, [audio]);
 
   useEffect(() => {
+    const history = runtime?.repos.chatHistory;
+    if (!history) return;
+    void history.list().then((all) => setTitles(new Map(all.map((c) => [c.id, c.title]))), () => {});
+  }, [runtime]);
+
+  useEffect(() => {
     if (!audio) return;
     void refresh().catch(() => {});
     void audio.getPrefs().then((p) => {
@@ -52,7 +60,7 @@ export function AudioStorageCard() {
     () => ({ count: clips.length, bytes: clips.reduce((a, c) => a + c.bytes, 0) }),
     [clips],
   );
-  const groups = useMemo(() => groupByConversation(clips), [clips]);
+  const groups = useMemo(() => groupByConversation(clips, titles), [clips, titles]);
 
   const guard = async (job: () => Promise<unknown>, done: string) => {
     setBusy(true);

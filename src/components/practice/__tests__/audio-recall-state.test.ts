@@ -5,6 +5,7 @@ import {
   type AudioRecallAction,
   gradeOf,
   initialAudioRecallState,
+  micErrorMessage,
   playbackRateFor,
   stepsFor,
   type AudioRecallState,
@@ -101,5 +102,23 @@ describe("gradeOf", () => {
 
   it("sin dictado enviado no hay calificación", () => {
     expect(gradeOf(initialAudioRecallState(true))).toBeNull();
+  });
+});
+
+describe("error de grabación (hallazgo 5)", () => {
+  it("recordFailed guarda el mensaje y no deja la grabación en curso", () => {
+    const s = reduce(initialAudioRecallState(true), { type: "recordStarted" }, { type: "recordFailed", message: "no mic" });
+    expect(s.error).toBe("no mic");
+    expect(s.recording).toBe(false);
+  });
+
+  it("volver a grabar limpia el error", () => {
+    const s = reduce(initialAudioRecallState(true), { type: "recordFailed", message: "no mic" }, { type: "recordStarted" });
+    expect(s.error).toBeNull();
+    expect(s.recording).toBe(true);
+  });
+
+  it("micErrorMessage nombra el micrófono y cómo dar permiso", () => {
+    expect(micErrorMessage(new Error("Permission denied"))).toMatch(/microphone.*(allow|permission)/i);
   });
 });

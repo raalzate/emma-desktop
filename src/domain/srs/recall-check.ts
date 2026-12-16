@@ -114,9 +114,37 @@ function isNearSentence(expected: string, given: string): boolean {
   return total <= Math.max(WORD_TYPO_MAX, Math.floor(expected.length * SENTENCE_TYPO_RATIO));
 }
 
+const CONTRACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bcan't\b/g, "cannot"],
+  [/\bcan not\b/g, "cannot"],
+  [/\bwon't\b/g, "will not"],
+  [/n't\b/g, " not"],
+  [/'re\b/g, " are"],
+  [/'m\b/g, " am"],
+  [/'ll\b/g, " will"],
+  [/'ve\b/g, " have"],
+];
+
+/**
+ * Lo que un oído puede distinguir: sin tildes, sin puntuación ni rayas y con las
+ * contracciones expandidas («you're» y «you are» suenan igual). Sólo dictado.
+ * `'s` y `'d` quedan como están: son ambiguos (is/has/posesivo, would/had).
+ */
+function normalizeHeard(text: string): string {
+  let out = normalizeAnswer(text)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  for (const [pattern, replacement] of CONTRACTIONS) out = out.replace(pattern, replacement);
+  return out
+    .replace(/[^a-z0-9'\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function checkRecall(card: Pick<SrsCard, "kind" | "front" | "back">, typed: string): RecallVerdict {
-  const expected = normalizeAnswer(recallTarget(card, typed));
-  const given = normalizeAnswer(typed);
+  const normalize = card.kind === "audio-recall" ? normalizeHeard : normalizeAnswer;
+  const expected = normalize(recallTarget(card, typed));
+  const given = normalize(typed);
   if (expected === given) return "correct";
   return isNearSentence(expected, given) ? "near" : "wrong";
 }

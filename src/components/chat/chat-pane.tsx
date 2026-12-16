@@ -20,6 +20,7 @@ import type { Scenario } from "@/domain/scenarios/scenario";
 import { personaFor } from "@/domain/personas/protopersona";
 import type { ChatConversation } from "@/domain/chat/chat-conversation";
 import { Button } from "@/components/ui/button";
+import { clipNotSavedNotice, type ClipNotSavedReason } from "./voice-turn";
 import { useToast } from "@/hooks/use-toast";
 import { useChatSession, type SessionSnapshot } from "./use-chat-session";
 import { useEndSession } from "./use-end-session";
@@ -52,8 +53,17 @@ export function ChatPane({
 }: Props) {
   const noticeGate = useMemo(() => createAudioNoticeGate(runtime.audio), [runtime.audio]);
   const onClipSaved = useCallback(() => void noticeGate.clipSaved(), [noticeGate]);
-  const s = useChatSession({ runtime, profile, settings, scenario, conversationId, onClipSaved, restore, onSnapshot });
   const { toast } = useToast();
+  const onClipNotSaved = useCallback(
+    (reason: ClipNotSavedReason) => {
+      const notice = clipNotSavedNotice(reason);
+      if (notice) toast(notice);
+    },
+    [toast],
+  );
+  const s = useChatSession({
+    runtime, profile, settings, scenario, conversationId, onClipSaved, onClipNotSaved, restore, onSnapshot,
+  });
   const [teachText, setTeachText] = useState<string | null>(null);
   const [translateText, setTranslateText] = useState<string | null>(null);
   // Estable: el panel re-suscribe Esc cuando cambia onClose.
@@ -77,6 +87,7 @@ export function ChatPane({
     },
     autoFinish: s.sceneComplete && !s.restoredComplete,
     clipOfTurn: s.clipOfTurn,
+    clipsSettled: s.clipsSettled,
     narrative: s.narrative,
     onClipSaved,
   });

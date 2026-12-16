@@ -22,16 +22,40 @@ export interface AudioStoreService {
   removeAll(): void;
   listClips(): AudioClipMetaWire[];
   usage(): { count: number; bytes: number };
-  reconcile(): { orphanFiles: number; missingFiles: number };
+  /**
+   * Repara el disco. Con `liveConversationIds` borra además los clips de
+   * conversaciones que ya no existen (borrado de audio que falló al borrar el chat).
+   */
+  reconcile(liveConversationIds?: readonly string[], now?: number): { orphanFiles: number; missingFiles: number; orphanClips: number };
 }
 
 const EXT = '.webm';
+/** Antigüedad mínima para barrer un clip de una conversación que ya no aparece. */
+const ORPHAN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Escritura atómica: archivo temporal + rename. */
 function writeAtomic(dest: string, content: string | Uint8Array): void {
   const tmp = dest + '.tmp';
   fs.writeFileSync(tmp, content);
   fs.renameSync(tmp, dest);
+}
+
+/**
+ * Ids de conversaciones vivas a partir del documento `chatConversations`
+ * (`{ <usuario>: { conversations: [{ id }] } }`). Undefined si el documento no
+ * tiene esa forma (store ausente o corrupto): ahí NO se debe barrer nada, porque
+ * «no pude leer» no es «no hay conversaciones».
+ */
+export function liveConversationIds(doc: Record<string, unknown>): string[] | undefined {
+  const buckets = Object.values(doc).filter(
+    (b): b is { conversations: unknown[] } =>
+      typeof b === 'object' && b !== null && Array.isArray((b as { conversations?: unknown }).conversations),
+  );
+  if (buckets.length === 0) return undefined;
+  return buckets
+    .flatMap((b) => b.conversations)
+    .map((c) => (typeof c === 'object' && c !== null ? (c as { id?: unknown }).id : undefined))
+    .filter((id): id is string => typeof id === 'string');
 }
 
 export function createAudioStore(root: string): AudioStoreService {
@@ -81,11 +105,36 @@ export function createAudioStore(root: string): AudioStoreService {
     let removed = 0;
     for (const entry of index) {
       if (!wanted.has(entry.id)) continue;
-      unlinkQuiet(clipPath(entry.id));
+      try {
+        unlinkQuiet(clipPath(entry.id));
+      } catch {
+        // Un id inválido en el índice no debe abortar la limpieza del resto.
+      }
       removed++;
     }
     if (removed > 0) writeIndex(index.filter((e) => !wanted.has(e.id)));
     return removed;
+  }
+
+  /**
+   * Notas de voz cuya conversación ya no está viva. Borrar audio del aprendiz
+   * es irreversible, así que el barrido es conservador: sólo clips del aprendiz
+   * con más de `ORPHAN_GRACE_MS` (una conversación reciente puede no haberse
+   * guardado aún, o haberse perdido en una escritura pisada), nunca las frases
+   * de EMMA (su clip se comparte entre conversaciones) ni los sin conversación.
+   */
+  function removeDeadConversationClips(liveIds: readonly string[], now: number): number {
+    const live = new Set(liveIds);
+    const dead = readIndex()
+      .filter(
+        (e) =>
+          e.origin === 'learner' &&
+          e.conversationId !== undefined &&
+          !live.has(e.conversationId) &&
+          now - e.createdAt > ORPHAN_GRACE_MS,
+      )
+      .map((e) => e.id);
+    return removeEntries(dead);
   }
 
   return {
@@ -130,8 +179,9 @@ export function createAudioStore(root: string): AudioStoreService {
       return { count: index.length, bytes: index.reduce((sum, e) => sum + e.bytes, 0) };
     },
 
-    reconcile() {
+    reconcile(liveIds, now = Date.now()) {
       ensureDirs();
+      const orphanClips = liveIds ? removeDeadConversationClips(liveIds, now) : 0;
       const index = readIndex();
       const files = fs.readdirSync(clipsDir);
       const indexed = new Set(index.map((e) => e.id + EXT));
@@ -145,7 +195,7 @@ export function createAudioStore(root: string): AudioStoreService {
       const alive = index.filter((e) => present.has(e.id + EXT));
       const missingFiles = index.length - alive.length;
       if (missingFiles > 0) writeIndex(alive);
-      return { orphanFiles, missingFiles };
+      return { orphanFiles, missingFiles, orphanClips };
     },
   };
 }

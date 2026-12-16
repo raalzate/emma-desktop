@@ -30,8 +30,15 @@ function hasKeyPhrase(sentence: string, names: string[]): boolean {
   return highlightScenePhrases(sentence, names).some((segment) => segment.key);
 }
 
+/**
+ * La primera línea es el título de la escena y el beat `character` la
+ * presentación del interlocutor: ninguna es una frase clave que el aprendiz
+ * deba dictar. Las correcciones ya van en su propio cupo.
+ */
 function sceneCandidates(narration: readonly NarrationBeat[], names: string[]): string[] {
   return narration
+    .slice(1)
+    .filter((beat) => beat.kind !== "character")
     .flatMap((beat) => buildKaraokeScript(beat.text).sentences.map((s) => s.text))
     .filter((sentence) => hasKeyPhrase(sentence, names));
 }

@@ -25,3 +25,23 @@ export async function saveReadingAttempt(
     return null;
   }
 }
+
+/**
+ * Guarda cada intento una sola vez: se llama al detener la grabación y de nuevo
+ * al terminar la tarjeta, y el segundo llamado reutiliza el primero (misma
+ * identidad de intento ⇒ misma promesa).
+ */
+export function createAttemptSaver(
+  audio: Pick<AudioFacade, "recordAttempt">,
+  card: Pick<SrsCard, "id" | "back">,
+) {
+  let last: { attempt: Pick<RecordedAttempt, "data" | "durationMs">; done: Promise<string | null> } | null = null;
+  return {
+    save(attempt: Pick<RecordedAttempt, "data" | "durationMs"> | null): Promise<string | null> {
+      if (!attempt) return Promise.resolve(null);
+      if (last?.attempt === attempt) return last.done;
+      last = { attempt, done: saveReadingAttempt(audio, card, attempt) };
+      return last.done;
+    },
+  };
+}

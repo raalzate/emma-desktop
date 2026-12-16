@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   AudioRecallCard,
   AudioRecallView,
+  handleDictationKey,
   type AudioRecallViewState,
   type ClipPlayer,
   type ClipRecorder,
@@ -33,6 +34,7 @@ const base: AudioRecallViewState = {
   result: null,
   recording: false,
   attemptUrl: null,
+  error: null,
 };
 
 function vista(state: Partial<AudioRecallViewState> = {}, extra: { clipUrl?: string | null } = {}): string {
@@ -207,5 +209,63 @@ describe("AudioRecallCard — contenedor", () => {
     expect(con).not.toContain(OBJETIVO);
     const sin = renderToStaticMarkup(<AudioRecallCard card={card} clipUrl={null} player={player} recorder={recorder} onGrade={noop} />);
     expect(sin).toContain("Write this sentence from memory");
+  });
+});
+
+describe("AudioRecallView — micrófono y anuncios (hallazgos 5 y 18)", () => {
+  it("un error de grabación se muestra como alerta en inglés con cómo dar permiso", () => {
+    const html = vista({ step: "read", result: { verdict: "correct", expected: OBJETIVO }, error: "The microphone isn't available. Allow microphone access for EMMA in your system settings, then try again." });
+    expect(html).toMatch(/role="alert"[^>]*>[^<]*microphone isn&#x27;t available/);
+    expect(html).toContain("Allow microphone access");
+  });
+
+  it("sin error no hay alerta", () => {
+    expect(vista({ step: "read", result: { verdict: "correct", expected: OBJETIVO } })).not.toContain('role="alert"');
+  });
+
+  it("anuncia en una región aria-live que está grabando y que la grabación quedó lista", () => {
+    const leyendo = { step: "read", result: { verdict: "correct", expected: OBJETIVO } } as const;
+    expect(vista({ ...leyendo, recording: true })).toMatch(/aria-live="polite"[^>]*>Recording…/);
+    expect(vista({ ...leyendo, attemptUrl: "blob:x" })).toMatch(/aria-live="polite"[^>]*>Recording ready/);
+  });
+
+  it("sin clip de referencia (borrado) no ofrece «Play reference»", () => {
+    const leyendo = { step: "read", result: { verdict: "correct", expected: OBJETIVO } } as const;
+    expect(vista(leyendo, { clipUrl: null })).not.toContain("Play reference");
+    expect(vista(leyendo)).toContain("Play reference");
+  });
+});
+
+describe("AudioRecallView — operación por teclado (hallazgo 18)", () => {
+  const pasos: Array<Partial<AudioRecallViewState>> = [
+    { step: "listen" },
+    { step: "write" },
+    { step: "write", typed: "x", result: { verdict: "wrong", expected: OBJETIVO } },
+    { step: "read", result: { verdict: "wrong", expected: OBJETIVO } },
+  ];
+
+  it("en cada paso todo lo interactivo es un control nativo alcanzable con Tab (sin tabindex positivo ni div clicables)", () => {
+    for (const estado of pasos) {
+      const html = vista(estado);
+      expect(html).not.toMatch(/tabindex="[1-9]/i);
+      expect(html).not.toMatch(/<(div|span|p|li)\b[^>]*onclick/i);
+      expect(html).toMatch(/<(button|input)\b/);
+    }
+  });
+
+  it("el avance Listen → Write → Read aloud tiene un botón nativo por paso", () => {
+    expect(vista({ step: "listen" })).toMatch(/<button[^>]*aria-label="Continue to write"/);
+    expect(vista({ step: "write", typed: "x" })).toMatch(/<button[^>]*aria-label="Check dictation"/);
+    expect(vista({ step: "write", typed: "x", result: { verdict: "correct", expected: OBJETIVO } })).toMatch(/<button[^>]*aria-label="Go to read aloud"/);
+    expect(vista({ step: "read", result: { verdict: "correct", expected: OBJETIVO } })).toMatch(/<button[^>]*aria-label="Record your reading"/);
+  });
+
+  it("Enter en el dictado lo comprueba (como promete el placeholder); otras teclas no", () => {
+    let enviados = 0;
+    let prevenidos = 0;
+    handleDictationKey({ key: "Enter", preventDefault: () => prevenidos++ }, () => enviados++);
+    handleDictationKey({ key: "a", preventDefault: () => prevenidos++ }, () => enviados++);
+    expect(enviados).toBe(1);
+    expect(prevenidos).toBe(1);
   });
 });

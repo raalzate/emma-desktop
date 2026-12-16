@@ -50,9 +50,12 @@ async function withTimeout<T>(
   const probeCtl = new AbortController();
   const timerCtl = new AbortController();
   const timer = clock.sleep(ms, timerCtl.signal).then(() => EXPIRO);
+  const started = clock.now();
   try {
     const result = await Promise.race([Promise.resolve().then(() => run(probeCtl.signal)), timer]);
-    if (result !== EXPIRO) return result as T;
+    // Si el temporizador se frenó (pestaña en segundo plano), el reloj igual dice que se pasó del tope.
+    const overran = clock.now() - started > ms;
+    if (result !== EXPIRO && !overran) return result as T;
     probeCtl.abort();
     return onTimeout();
   } finally {

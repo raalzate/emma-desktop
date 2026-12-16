@@ -65,24 +65,37 @@ describe("saveLearnerTurn", () => {
     expect(srs.cards).toHaveLength(1);
   });
 
-  it("almacén que lanza: no lanza, devuelve null, avisa y no crea tarjeta de audio (FR-006)", async () => {
+  // Cambia el comportamiento fijado antes: sin clip ya NO se descarta la tarjeta (FR-009/FR-021).
+  it("almacén que lanza: no lanza, devuelve null, avisa y crea igualmente la tarjeta de texto (FR-006, FR-009)", async () => {
     const errores: unknown[] = [];
     const args = turnArgs({ store: createFakeStore({ failSave: true }), onError: (e: unknown) => errores.push(e) });
     await expect(saveLearnerTurn(args)).resolves.toBeNull();
     expect(errores).toHaveLength(1);
-    expect(args.srs.cards).toHaveLength(0);
+    expect(args.srs.cards).toHaveLength(1);
+    expect(args.srs.cards[0]).toMatchObject({ kind: "audio-recall", back: "I would like a coffee" });
   });
 
-  it("clip inválido (demasiado largo) no se guarda", async () => {
+  it("clip inválido (demasiado largo) no se guarda, pero la frase queda como tarjeta", async () => {
     const args = turnArgs({ durationMs: 61_000 });
     expect(await saveLearnerTurn(args)).toBeNull();
     expect(args.store.clips.size).toBe(0);
+    expect(args.srs.cards).toHaveLength(1);
   });
 
-  it("sobre el tope y sin nada desalojable: rechaza y no toca el almacén", async () => {
-    const args = turnArgs({ capBytes: 100 });
+  // Cambia el comportamiento fijado antes: el rechazo por tope ya no deja al aprendiz sin tarjeta.
+  it("sobre el tope y sin nada desalojable: rechaza el clip, avisa con reason cap y crea la tarjeta", async () => {
+    const motivos: string[] = [];
+    const args = turnArgs({ capBytes: 100, onClipNotSaved: (r: string) => motivos.push(r) });
     expect(await saveLearnerTurn(args)).toBeNull();
     expect(args.store.clips.size).toBe(0);
+    expect(motivos).toEqual(["cap"]);
+    expect(args.srs.cards).toHaveLength(1);
+  });
+
+  it("si el clip se guarda no avisa de nada", async () => {
+    const motivos: string[] = [];
+    await saveLearnerTurn(turnArgs({ onClipNotSaved: (r: string) => motivos.push(r) }));
+    expect(motivos).toEqual([]);
   });
 });
 

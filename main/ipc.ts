@@ -24,7 +24,7 @@ import {
   setAutoCheck,
 } from './services/auto-update';
 import { storeGet, storeSet } from './services/store';
-import { createAudioStore } from './services/audio-store';
+import { createAudioStore, liveConversationIds } from './services/audio-store';
 import { createAudioHandlers } from './services/audio-ipc';
 
 /**
@@ -76,8 +76,9 @@ export function registerIpcHandlers(): void {
   const audioRoot = process.env.EMMA_DB_DIR || path.join(app.getPath('userData'), 'emma');
   const audioStore = createAudioStore(audioRoot);
   try {
-    // Limpia huérfanos de un cierre a medias (SC-002).
-    audioStore.reconcile();
+    // Limpia huérfanos de un cierre a medias (SC-002) y los clips de chats que
+    // ya no existen (si el borrado del audio falló al borrar la conversación).
+    audioStore.reconcile(liveConversationIds(storeGet('chatConversations')));
   } catch (error) {
     console.error('[audio] reconcile falló:', error);
   }
