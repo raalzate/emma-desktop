@@ -23,6 +23,8 @@
     <nav>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#la-app">La app por dentro</a>
+      <a href="#novedades">Lo nuevo</a>
+      <a href="#calidad">Calidad medida</a>
       <a href="#privacidad">Local-first</a>
       <a href="#descarga">Descargar</a>
     </nav>
@@ -215,6 +217,78 @@
   </div>
 </section>
 
+<section id="novedades">
+  <div class="envoltura">
+    <h2 class="seccion-titulo">Lo nuevo en la 0.14</h2>
+    <p class="seccion-texto">
+      Lo que cambió para vos en esta versión, sin tecnicismos.
+    </p>
+    <div class="capacidades">
+      <article class="capacidad">
+        <h3>Emma habla a tu nivel</h3>
+        <p>En los niveles iniciales usa oraciones cortas, palabras comunes y una sola pregunta por turno. En el más alto ya no simplifica. Si una respuesta se pasa de tu nivel, se rehace antes de llegar a vos.</p>
+      </article>
+      <article class="capacidad">
+        <h3>Actualizar es un clic</h3>
+        <p>En Settings → System → Updates, EMMA descarga la versión nueva, comprueba que el instalador esté íntegro y se reinicia sola. Vos decidís si busca versiones al abrir.</p>
+      </article>
+      <article class="capacidad">
+        <h3>Repaso con audio</h3>
+        <p>Tus notas de voz y las frases de Emma vuelven como tarjetas: escuchás, escribís lo que oíste y lo leés en voz alta para compararte. El dictado se califica por lo que se oye, no por las comas.</p>
+      </article>
+      <article class="capacidad">
+        <h3>«Ask EMMA» siempre a mano</h3>
+        <p>El chat para pedirle a Emma que traduzca o explique algo ahora vive en el menú de Practice, fuera de la escena.</p>
+      </article>
+      <article class="capacidad">
+        <h3>Más nubes para elegir</h3>
+        <p>Si preferís un modelo en la nube, además de Gemini podés usar DeepSeek u OpenRouter con tu propia llave. El sello de la barra lateral dice siempre la verdad: «100% local» sólo cuando nada sale de tu equipo.</p>
+      </article>
+      <article class="capacidad">
+        <h3>Menos respuestas genéricas</h3>
+        <p>A veces el personaje contestaba «Got it. Tell me a bit more about that.» aunque tenía una buena respuesta. Encontramos la causa y la corregimos.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="calidad" class="papel-hondo">
+  <div class="envoltura">
+    <h2 class="seccion-titulo">Calidad medida, no prometida</h2>
+    <p class="seccion-texto">
+      Cada versión se prueba con conversaciones simuladas de principio a fin y con una batería
+      de casos por nivel de inglés. Estos son los números de esta versión, con sus límites.
+    </p>
+    <div class="cifras">
+      <article class="cifra">
+        <p class="cifra-valor">143 <small>de 147</small></p>
+        <h3>Respuestas a tu nivel</h3>
+        <p>Corridas de la batería de casos que pasan en los cinco niveles, con un modelo grande: 24/27, 30/30, 30/30, 30/30 y 29/30.</p>
+      </article>
+      <article class="cifra">
+        <p class="cifra-valor">252 <small>de 252</small></p>
+        <h3>Formato con el modelo local</h3>
+        <p>Respuestas del modelo que corre en tu equipo que cumplen largo y forma de su nivel. El vocabulario al nivel va de 88 % en el primero a 100 % en los dos más altos.</p>
+      </article>
+      <article class="cifra">
+        <p class="cifra-valor">0 <small>de 210</small></p>
+        <h3>Turnos con respuesta genérica</h3>
+        <p>Antes eran 14 de 210. Es una medición por nivel: falta repetirla para confirmar que se sostiene.</p>
+      </article>
+      <article class="cifra">
+        <p class="cifra-valor">3,9 <small>s</small></p>
+        <h3>Respuesta completa, mediana</h3>
+        <p>Con el modelo local en un equipo de desarrollo. La meta es 4 segundos; el 5 % de turnos más lentos todavía tarda 6,8.</p>
+      </article>
+    </div>
+    <p class="cifras-nota">
+      El aprendiz de estas pruebas es simulado y el vocabulario lo califica otro modelo, no una
+      persona. El método, las gráficas y los datos están en la
+      <a href="https://github.com/raalzate/emma-desktop/wiki/Evaluaci%C3%B3n-de-inteligencia-artificial-en-EMMA">página de evaluación del proyecto</a>.
+    </p>
+  </div>
+</section>
+
 <section id="privacidad" class="privacidad">
   <div class="envoltura">
     <div>
@@ -227,7 +301,7 @@
       <ul class="hechos">
         <li><span class="tilde">✓</span><span><b>Conversación, perfil y progreso</b>Se guardan en archivos JSON dentro de tu carpeta de usuario.</span></li>
         <li><span class="tilde">✓</span><span><b>Sin cuenta ni telemetría</b>No hay registro, no hay servidor que te siga el rastro.</span></li>
-        <li><span class="tilde">✓</span><span><b>Nube opcional y explícita</b>Modos local, híbrido o remoto; las llaves se cifran con el llavero del sistema.</span></li>
+        <li><span class="tilde">✓</span><span><b>Nube opcional y explícita</b>Modos local, híbrido o remoto, con Gemini, DeepSeek u OpenRouter y tu propia llave; las llaves se cifran con el llavero del sistema.</span></li>
       </ul>
     </div>
     <a class="marco" href="img/ia-nube.png" title="Abrir la captura a tamaño completo">
@@ -262,7 +336,7 @@
       </article>
       <article class="capacidad">
         <h3>Repaso que corrige</h3>
-        <p>Lo que fallaste vuelve cuando toca: escribís la frase, recibís una pista con hueco y ves la diferencia palabra a palabra.</p>
+        <p>Lo que fallaste vuelve cuando toca: escribís la frase, recibís una pista con hueco y ves la diferencia palabra a palabra. Con audio, además escuchás y leés en voz alta.</p>
       </article>
       <article class="capacidad">
         <h3>Emma a tu medida</h3>
