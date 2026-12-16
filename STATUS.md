@@ -27,6 +27,12 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   dev: verificador 48/48, 48/48, 54/54, 54/54 y 48/48; registro A1 35/48 → **42/48**, A2 46/48.
   Respuestas en Gemini (A2): verificador 42/42, registro 38/42. El reintento de estilo se usó 3 veces en
   210 turnos. Sin verificar: velocidad en producción, DeepSeek y OpenRouter.
+- **Banco del release 0.14.0 (2026-12-15, producción, Gemma local, store aislado, `main` en
+  `46f0e1b`):** A2 8 conversaciones y B2 9 (85 turnos): 0 recuperaciones, re-preguntas 0 % y
+  2 %, preguntas contestadas 13/13 y 16/16, escena lista p95 5,2 y 5,0 s. **Velocidad fuera de
+  meta:** respuesta completa p50/p95 4,5/7,6 s (A2) y 4,6/6,9 s (B2), medida con la máquina
+  cargada (carga 15–34). El banco completo de 20 conversaciones ya no corre con un solo
+  perfil: ningún nivel abre las cinco escenas (con el perfil real, `code_review` abrió 0 turnos).
 - **Repaso con audio, hallazgos de la evaluación (2026-12-15, #281):** arreglados 17 de los 20
   hallazgos de la evaluación del 2026-11-16 (1–7, 9–14, 16, 17, 19, 20; el 18 en parte), con pruebas.
   **Sin verificar en la app real:** sólo pruebas automáticas y smoke de producción; no se
