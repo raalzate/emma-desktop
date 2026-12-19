@@ -22,9 +22,32 @@ export interface PronunciationCheckResult {
 export function normalizeSpoken(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[.,!?;:¿¡"'()]/g, "")
+    .replace(/[.,!?;:¿¡"'’()]/g, "")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+/**
+ * Homófonos de las palabras de práctica: dichos perfecto, el ASR igual puede
+ * escribir la otra grafía («steal» → «steel»), y eso no es un error de
+ * pronunciación. Nunca incluir pares mínimos: «live»/«leave» suenan distinto.
+ */
+const HOMOPHONE_GROUPS: readonly string[][] = [
+  ["steal", "steel"],
+  ["scene", "seen"],
+  ["hour", "our"],
+  ["heir", "air"],
+  ["berry", "bury"],
+  ["raise", "rays"],
+  ["wren", "ren"],
+  ["cache", "cash"],
+  ["fill", "phil"],
+];
+
+const CANONICAL = new Map(HOMOPHONE_GROUPS.flatMap((group) => group.map((w) => [w, group[0]] as const)));
+
+function sameSound(a: string, b: string): boolean {
+  return (CANONICAL.get(a) ?? a) === (CANONICAL.get(b) ?? b);
 }
 
 function words(text: string): string[] {
@@ -53,20 +76,20 @@ function alignWords(expectedWords: string[], heardWords: string[]): WordVerdict[
       i += 1;
       continue;
     }
-    if (expected === heard) {
+    if (sameSound(expected, heard)) {
       verdicts.push({ expected, heard, ok: true });
       i += 1;
       j += 1;
       continue;
     }
     // El ASR omitió "expected": la siguiente palabra objetivo ya calza con lo oído actual.
-    if (expectedWords[i + 1] === heard) {
+    if (expectedWords[i + 1] !== undefined && sameSound(expectedWords[i + 1], heard)) {
       verdicts.push({ expected, heard: null, ok: false });
       i += 1;
       continue;
     }
     // El ASR añadió una palabra extra: la siguiente palabra oída calza con la objetivo actual.
-    if (heardWords[j + 1] === expected) {
+    if (heardWords[j + 1] !== undefined && sameSound(heardWords[j + 1], expected)) {
       j += 1;
       continue;
     }

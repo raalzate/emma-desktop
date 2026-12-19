@@ -33,6 +33,13 @@ verificado con un comando**; lo que se supone va en "deuda conocida".
   meta:** respuesta completa p50/p95 4,5/7,6 s (A2) y 4,6/6,9 s (B2), medida con la máquina
   cargada (carga 15–34). El banco completo de 20 conversaciones ya no corre con un solo
   perfil: ningún nivel abre las cinco escenas (con el perfil real, `code_review` abrió 0 turnos).
+- **Reconocimiento de voz con acento (2026-12-19, rama `fix/stt-acento`):** banco sintético
+  (voces es-MX/es-ES de macOS leyendo 10 frases en inglés, pasadas por Opus 32 kbps), % de
+  palabras mal Paulina/Mónica: antes (base multilingüe q8) 23/42; ahora con WebGPU (small.en,
+  encoder fp16) 14/22 a ~0,75 s por nota en Chrome; respaldo sin GPU (base.en q8, WASM) 10/33.
+  small.en en WASM se descartó: ~10 s por nota (WASM de un hilo). Palabras sueltas: ningún
+  modelo mejora (hasta la voz nativa falla 6–11 de 30). **Sin verificar:** con voz humana real
+  y dentro de Electron con Gemma cargada a la vez en la GPU.
 - **Repaso con audio, hallazgos de la evaluación (2026-12-15, #281):** arreglados 17 de los 20
   hallazgos de la evaluación del 2026-11-16 (1–7, 9–14, 16, 17, 19, 20; el 18 en parte), con pruebas.
   **Sin verificar en la app real:** sólo pruebas automáticas y smoke de producción; no se
