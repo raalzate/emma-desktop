@@ -35,6 +35,13 @@ interface Args {
   clipsSettled?: () => Promise<void>;
   /** Narrativa del contrato de escena (la misma franja SCENE que vio el aprendiz). */
   narrative?: string | null;
+  /**
+   * Todos los errores de la sesión, esperando la gramática aún en cola. Sin
+   * esto, la lección usaba los del render y omitía los del último turno.
+   */
+  errorsSettled?: () => Promise<SilentError[]>;
+  /** El cierre empezó: la sesión deja de aceptar turnos. */
+  onStart?: () => void;
 }
 
 export interface FinishOutcome {
@@ -88,11 +95,13 @@ export function useFinishSession(a: Args) {
   const [running, setRunning] = useState(false);
 
   const finish = async () => {
+    a.onStart?.();
     setRunning(true);
-    const metric = { turns: a.turns, errors: a.errors.length };
+    const errors = a.errorsSettled ? await a.errorsSettled() : a.errors;
+    const metric = { turns: a.turns, errors: errors.length };
     await a.clipsSettled?.();
     const { report, lesson, recommendations, correctionsCount } = await a.runtime.finishSession({
-      scenario: a.scenario, metric, errors: a.errors, level: a.level,
+      scenario: a.scenario, metric, errors, level: a.level,
       situation: a.situation, situationTitle: a.situation?.title,
       messages: a.messages, clipOfTurn: a.clipOfTurn,
     });
@@ -101,7 +110,7 @@ export function useFinishSession(a: Args) {
     if (passed || prog.promoted) await a.runtime.markPassed(a.level, a.scenario.scenarioType);
     const next = await a.runtime.recommendNext(a.level);
     const award = await awardActivities(
-      sessionActivities({ turns: a.turns, errors: a.errors.length, passed, promoted: prog.promoted }),
+      sessionActivities({ turns: a.turns, errors: errors.length, passed, promoted: prog.promoted }),
     );
     setOutcome({
       report,
@@ -112,7 +121,7 @@ export function useFinishSession(a: Args) {
       recommendations,
       correctionsCount,
       xp: award ? { total: award.xp, lines: award.lines } : null,
-      phrases: phrasesOfSession(a),
+      phrases: phrasesOfSession({ ...a, errors }),
     });
     setRunning(false);
   };

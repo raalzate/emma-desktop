@@ -90,6 +90,8 @@ export function ChatPane({
     clipsSettled: s.clipsSettled,
     narrative: s.narrative,
     onClipSaved,
+    errorsSettled: s.errorsSettled,
+    onFinishStart: s.beginClosing,
   });
 
   // Etiqueta del cierre: revisar lo guardado no cuesta una generación nueva.
@@ -143,7 +145,8 @@ export function ChatPane({
               onTranslate={setTranslateText}
             />
 
-            {s.sceneComplete ? (
+            {/* Con la lección en marcha el composer se oculta: un turno ahí quedaría fuera de ella. */}
+            {s.sceneComplete || s.closing ? (
               <div className="flex flex-wrap items-center justify-center gap-3 border-t bg-muted/40 px-4 py-3 text-sm text-muted-foreground duration-500 animate-in fade-in slide-in-from-bottom-2">
                 <span className="flex items-center gap-2">
                   <GraduationCap className="h-4 w-4" />

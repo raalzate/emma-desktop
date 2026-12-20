@@ -11,6 +11,22 @@
 
 import { isActionableCorrection, type SilentError } from "./silent-error";
 
+/** Correcciones de un turno, listas para el recast del siguiente. */
+export interface PendingRecast {
+  turn: number;
+  errors: SilentError[];
+}
+
+/**
+ * Correcciones que puede usar el turno `turn`: sólo las del turno anterior.
+ * La directiva diferida dice «their previous line»; si la gramática de un turno
+ * terminó tarde, su corrección es de hace dos turnos y se descarta.
+ */
+export function recastForTurn(pending: PendingRecast | null, turn: number): SilentError[] {
+  if (!pending || pending.turn !== turn - 1) return [];
+  return pending.errors;
+}
+
 /**
  * Directiva de recast para el turno actual a partir de los errores capturados.
  * Usa la corrección REAL más reciente; cadena vacía si no hay ninguna.

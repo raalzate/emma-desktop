@@ -79,6 +79,10 @@ interface Args {
   narrative?: string | null;
   /** Se guardó al menos una frase de EMMA (aviso de privacidad de una sola vez). */
   onClipSaved?: () => void;
+  /** Todos los errores, con la gramática aún en cola (ver useFinishSession). */
+  errorsSettled?: () => Promise<SilentError[]>;
+  /** El cierre empezó: la sesión deja de aceptar turnos. */
+  onFinishStart?: () => void;
 }
 
 /** Reto de la unidad de la escena; tolerante a fallo: sin reto, sin draft de reto. */
@@ -112,6 +116,8 @@ export function useEndSession(a: Args) {
     clipOfTurn: a.clipOfTurn,
     clipsSettled: a.clipsSettled,
     narrative: a.narrative,
+    errorsSettled: a.errorsSettled,
+    onStart: a.onFinishStart,
   });
   const [open, setOpen] = useState(false);
   // La lección se guarda UNA vez: el efecto corre en cada render con outcome.

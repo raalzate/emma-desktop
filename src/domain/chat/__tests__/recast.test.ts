@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildRecastCue } from "@/domain/chat/recast";
+import { buildRecastCue, recastForTurn } from "@/domain/chat/recast";
 import type { SilentError } from "@/domain/chat/silent-error";
 
 function error(original: string, corrected: string): SilentError {
@@ -61,5 +61,27 @@ describe("recast diferido (T9 de #323)", () => {
     expect(cue).toMatch(/previous line/);
     expect(cue).not.toMatch(/their last line/);
     expect(cue).toContain("Yesterday I finished the login.");
+  });
+});
+
+/**
+ * El recast diferido dice «their previous line»: sólo vale la corrección del
+ * turno inmediatamente anterior. Si la gramática de un turno termina tarde
+ * (después de que el turno siguiente ya arrancó), esa corrección es de hace dos
+ * turnos y no se usa (hallazgo de models/chat-turn.tla.ts).
+ */
+describe("recastForTurn", () => {
+  const e = error("i go yesterday", "I went yesterday");
+
+  it("usa la corrección del turno anterior", () => {
+    expect(recastForTurn({ turn: 2, errors: [e] }, 3)).toEqual([e]);
+  });
+
+  it("descarta la corrección de hace dos turnos", () => {
+    expect(recastForTurn({ turn: 1, errors: [e] }, 3)).toEqual([]);
+  });
+
+  it("sin corrección pendiente no hay recast", () => {
+    expect(recastForTurn(null, 3)).toEqual([]);
   });
 });

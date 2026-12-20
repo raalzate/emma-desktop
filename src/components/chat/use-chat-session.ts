@@ -32,7 +32,9 @@ import {
   type SceneState,
 } from "@/domain/chat/scene-state";
 import { resolveSceneClose, shouldWrapUp } from "@/domain/chat/scene-closing";
-import { buildRecastCue } from "@/domain/chat/recast";
+import { buildRecastCue, recastForTurn, type PendingRecast } from "@/domain/chat/recast";
+import { acceptsReply, canSendTurn } from "@/domain/chat/turn-gate";
+import { createGrammarLedger } from "./grammar-ledger";
 import { learnerQuestionOf } from "@/domain/chat/learner-question";
 import { readStoredScene } from "@/domain/chat/chat-conversation";
 import { situationsFor } from "@/domain/situations/situations-catalog";
@@ -165,12 +167,30 @@ export function useChatSession(d: Deps) {
   const [contract, setContract] = useState<SceneContract | null>(null);
   // El agente decidió terminar: checklist completo + cierre entregado, o
   // presupuesto de turnos agotado. Dispara el feedback de Emma automáticamente.
-  const [sceneComplete, setSceneComplete] = useState(false);
+  const [sceneComplete, setSceneCompleteState] = useState(false);
+  // Espejo en ref: `send` lo relee DESPUÉS de esperar la respuesta, cuando su
+  // closure ya es viejo (una respuesta no se agrega a una escena cerrada).
+  const sceneCompleteRef = useRef(false);
+  const setSceneComplete = useCallback((v: boolean) => {
+    sceneCompleteRef.current = v;
+    setSceneCompleteState(v);
+  }, []);
+  // La lección de cierre se está generando: el composer no acepta turnos, que
+  // quedarían fuera de ella (models/chat-turn.tla.ts).
+  const closingRef = useRef(false);
+  const [closing, setClosing] = useState(false);
+  const beginClosing = useCallback(() => {
+    closingRef.current = true;
+    setClosing(true);
+  }, []);
+  // Errores de la sesión, con los chequeos gramaticales aún en cola: el cierre
+  // los espera para que la lección cuente también los del último turno.
+  const grammarLedger = useRef(createGrammarLedger());
   // Turnos extra concedidos porque la persona dejó una pregunta sin responder.
   const graceTurns = useRef(0);
   // Correcciones del turno ANTERIOR, listas para el recast del siguiente (T9 de
   // #323): la gramática ya no corre ni se espera antes de la respuesta.
-  const pendingRecast = useRef<SilentError[]>([]);
+  const pendingRecast = useRef<PendingRecast | null>(null);
   // Ítem para el que ya se pidió un detalle (no se insiste dos veces).
   const elaborationAskedFor = useRef<string | null>(null);
   // H3/FR-004: si el turno anterior ya pidió aclaración ("unclear"), el
@@ -322,7 +342,7 @@ export function useChatSession(d: Deps) {
   const send = useCallback(
     async (text: string, audioUrl?: string, clip?: VoiceClip) => {
       const clean = text.trim();
-      if (!clean || busy || sceneComplete) return;
+      if (!canSendTurn({ text: clean, busy, sceneComplete, closing: closingRef.current })) return;
       const prior = messages;
       const turn = turnCount + 1;
       const userTurn: ChatTurn = { role: "user", content: clean, at: Date.now(), audioUrl };
@@ -391,8 +411,9 @@ export function useChatSession(d: Deps) {
       const deepen = closingTurn && turn < minTurns && turn < maxTurns;
       // Recast diferido: la corrección del turno anterior (la gramática corre
       // DESPUÉS de cada respuesta para no ocupar el motor antes de ella).
-      const recast = pendingRecast.current;
-      pendingRecast.current = [];
+      // Sólo la del turno ANTERIOR: la directiva dice «their previous line».
+      const recast = recastForTurn(pendingRecast.current, turn);
+      pendingRecast.current = null;
       // UNA sola orden de contenido por turno (ver domain/chat/turn-directive):
       // apilarlas producía instrucciones contradictorias y respuestas vacías.
       // Si EMMA va a pedir que desarrolle, el próximo turno del aprendiz se habla.
@@ -445,9 +466,12 @@ export function useChatSession(d: Deps) {
         allowRestate: intent === "meta",
         onToken: (c) => setStreaming((s) => s + c),
       });
-      setMessages((m) => [...m, { role: "assistant", content: reply, at: Date.now() }]);
+      // La escena pudo cerrarse mientras se generaba: esa respuesta ya no va.
+      const keep = acceptsReply({ sceneComplete: sceneCompleteRef.current, closing: closingRef.current });
+      if (keep) setMessages((m) => [...m, { role: "assistant", content: reply, at: Date.now() }]);
       setStreaming("");
       setBusy(false);
+      if (!keep) return;
       // Juez tardío: sólo si la red no estaba segura; va antes que la gramática
       // en la cola del motor para que el próximo turno lo encuentre resuelto.
       if (observation.source !== "fast-path") {
@@ -465,8 +489,10 @@ export function useChatSession(d: Deps) {
       }
       // Gramática DESPUÉS de la respuesta (T9 de #323): registra los errores de
       // la sesión y deja el recast listo para el turno siguiente.
-      void bufferGrammar(clean, turn).then((errs) => {
-        pendingRecast.current = errs;
+      const check = bufferGrammar(clean, turn);
+      grammarLedger.current.record(check);
+      void check.then((errs) => {
+        pendingRecast.current = { turn, errors: errs };
       });
       // Decide terminar: cierre tras completar el checklist, o presupuesto
       // agotado — salvo que la persona haya dejado una pregunta abierta, que
@@ -546,6 +572,10 @@ export function useChatSession(d: Deps) {
     // Objetivos de la escena cubiertos/total (null si el escenario es libre).
     sceneGoals,
     messages, streaming, busy, turnCount, maxTurns, errors, clipOfTurn: clipOfTurn.current, clipsSettled: pendingClips.current.settled, send, lastEmma, suggestionContext,
+    // Todos los errores, esperando la gramática aún en cola (los lee el cierre).
+    errorsSettled: grammarLedger.current.settled,
+    // Cierre en curso: el composer se oculta y `send` no acepta turnos.
+    closing, beginClosing,
     // ¿Este turno se habla? La regla es del dominio; el composer sólo obedece.
     voiceRequirement: requiresVoice({
       turn: turnCount + 1,
