@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { summarizeGamification, compareSummaries, DAILY_XP_GOAL } from "../gamification-summary";
 import { statsFromEvents } from "../gamification-stats";
-import { eventsFor, isXpEvent, type XpEvent } from "../xp-event";
+import { compactEvents, eventsFor, isXpEvent, type XpEvent } from "../xp-event";
 
 function ev(over: Partial<XpEvent>): XpEvent {
   return { kind: "exercise", xp: 5, day: 100, at: 0, ...over };
@@ -108,5 +108,41 @@ describe("compareSummaries", () => {
       goalJustMet: false,
       newAchievements: [],
     });
+  });
+});
+
+describe("compactEvents (tope del historial, defecto 13b)", () => {
+  const history: XpEvent[] = [
+    ev({ kind: "conversation", xp: 40, day: 1, at: 1, clean: true }),
+    ev({ kind: "conversation", xp: 30, day: 1, at: 2 }),
+    ev({ kind: "conversation", xp: 160, day: 2, at: 3 }),
+    ev({ kind: "review", xp: 3, day: 2, at: 4 }),
+    ev({ kind: "review", xp: 3, day: 3, at: 5 }),
+    ev({ kind: "lesson", xp: 10, day: 4, at: 6 }),
+  ];
+
+  it("no toca un historial por debajo del tope", () => {
+    expect(compactEvents(history, 10)).toBe(history);
+  });
+
+  it("queda dentro del tope con un historial denso (muchas actividades por día)", () => {
+    const dense = Array.from({ length: 40 }, (_, i) => ev({ kind: "review", xp: 3, day: Math.floor(i / 10), at: i }));
+    const compacted = compactEvents(dense, 20);
+    expect(compacted.length).toBeLessThanOrEqual(20);
+    expect(summarizeGamification(compacted, 3)).toEqual(summarizeGamification(dense, 3));
+  });
+
+  it("al compactar conserva XP total, nivel, racha, meta del día y logros", () => {
+    const compacted = compactEvents(history, 4);
+    expect(summarizeGamification(compacted, 4)).toEqual(summarizeGamification(history, 4));
+  });
+
+  it("los eventos compactados siguen pasando la guarda del borde", () => {
+    expect(compactEvents(history, 4).every(isXpEvent)).toBe(true);
+  });
+
+  it("rechaza un count inválido", () => {
+    expect(isXpEvent({ ...ev({}), count: 0 })).toBe(false);
+    expect(isXpEvent({ ...ev({}), count: 1.5 })).toBe(false);
   });
 });

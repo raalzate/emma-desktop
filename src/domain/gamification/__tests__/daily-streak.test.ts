@@ -31,4 +31,11 @@ describe("streakFrom", () => {
   it("ignora días futuros (reloj adelantado)", () => {
     expect(streakFrom([99, 100, 105], 100).current).toBe(2);
   });
+
+  it("la mejor racha no se achica si el reloj retrocede (días ya registrados cuentan)", () => {
+    // Traza del modelo TLA-ts: práctica en 0, 1 y 2; el reloj vuelve al día 1.
+    const s = streakFrom([0, 1, 2], 1);
+    expect(s.best).toBe(3);
+    expect(s.current).toBe(2);
+  });
 });
