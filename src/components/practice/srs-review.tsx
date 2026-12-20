@@ -26,9 +26,8 @@ import type { SrsCard, SrsCardKind } from "@/domain/srs/srs-card";
 import type { LeitnerBox } from "@/domain/srs/leitner";
 import {
   checkRecall,
-  isTeachableCard,
+  daysUntilNextReview,
   isTypedRecall,
-  nextReviewInDays,
   recallContext,
   recallFront,
   recallGaps,
@@ -39,7 +38,13 @@ import {
   type RecallVerdict,
   type ReviewResult,
 } from "@/domain/srs/recall-check";
-import { countDueByMode, initialReviewMode, type ModeCounts, type ReviewMode } from "@/domain/srs/review-mode";
+import {
+  countDueByMode,
+  initialReviewMode,
+  poolForMode,
+  type ModeCounts,
+  type ReviewMode,
+} from "@/domain/srs/review-mode";
 import { CorrectionLine } from "@/components/practice/correction-line";
 import { AudioRecallLoader } from "@/components/practice/audio-recall-loader";
 import { createAudioNoticeGate } from "@/components/audio/audio-notice-gate";
@@ -112,8 +117,12 @@ interface Props {
 
 export function SrsReview({ runtime, onChange }: Props) {
   const [pool, setPool] = useState<Record<ReviewMode, SrsCard[]> | null>(null);
-  const [counts, setCounts] = useState<ModeCounts | null>(null);
+  // Foto de tarjetas y clips al abrir: el selector cuenta sobre ella, sin las respondidas.
+  const [snapshot, setSnapshot] = useState<{ all: SrsCard[]; today: number; clips?: ReadonlySet<string> } | null>(null);
   const [mode, setMode] = useState<ReviewMode>("text");
+  const [cards, setCards] = useState<SrsCard[] | null>(null);
+  // Tarjetas respondidas en esta sesión: no se vuelven a ofrecer ni a contar.
+  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<string>>(new Set());
   // El repaso también graba (lectura en voz alta): mismo aviso de privacidad que el chat.
   const noticeGate = useMemo(() => createAudioNoticeGate(runtime.audio), [runtime.audio]);
   const onAttemptSaved = useCallback(() => void noticeGate.clipSaved(), [noticeGate]);
@@ -126,7 +135,6 @@ export function SrsReview({ runtime, onChange }: Props) {
   const [results, setResults] = useState<ReviewResult[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const lessons = useLessonTodos();
-  const cards = pool ? pool[mode] : null;
   const finished = cards !== null && cards.length > 0 && index >= cards.length;
 
   // Repaso terminado ⇒ la lección «Review your cards» se cierra sola (#172):
@@ -149,17 +157,17 @@ export function SrsReview({ runtime, onChange }: Props) {
         startReviewSession({ repo: runtime.repos.srs, today: todayAsDays(), mode: m, clipsAvailable: clips });
       const [text, audio, mixed] = await Promise.all([load("text"), load("audio"), load("mixed")]);
       if (!alive) return;
-      const dueCounts = countDueByMode(all, todayAsDays(), clips);
+      const today = todayAsDays();
+      const dueCounts = countDueByMode(all, today, clips);
       // Los conteos del selector no llevan el tope de 15 de la sesión.
-      setCounts(dueCounts);
-      // Las tarjetas nacidas de una reformulación del corrector no enseñan nada.
-      setPool({
-        text: text.filter(isTeachableCard),
-        audio: audio.filter(isTeachableCard),
-        mixed: mixed.filter(isTeachableCard),
-      });
+      setSnapshot({ all, today, clips });
+      // Las reformulaciones del corrector ya vienen descartadas por el caso de uso.
+      const pools = { text, audio, mixed };
+      setPool(pools);
       // Abre donde hay algo vencido (sólo audio ⇒ audio), no en un «Text (0)» vacío.
-      setMode(initialReviewMode(dueCounts));
+      const first = initialReviewMode(dueCounts);
+      setMode(first);
+      setCards(pools[first]);
     })();
     return () => {
       alive = false;
@@ -170,14 +178,17 @@ export function SrsReview({ runtime, onChange }: Props) {
     if (phase === "recall") inputRef.current?.focus();
   }, [phase, index]);
 
-  if (cards === null || pool === null || counts === null) {
+  if (cards === null || pool === null || snapshot === null) {
     return <p className="text-sm text-muted-foreground">Loading cards…</p>;
   }
 
+  const counts: ModeCounts = countDueByMode(snapshot.all, snapshot.today, snapshot.clips, answeredIds);
   const selector = counts.mixed > 0 && <ReviewModeSelector mode={mode} counts={counts} onChange={changeMode} />;
 
   function changeMode(next: ReviewMode) {
+    if (pool === null) return;
     setMode(next);
+    setCards(poolForMode(pool, next, answeredIds));
     setIndex(0);
     setResults([]);
     resetCard();
@@ -235,8 +246,9 @@ export function SrsReview({ runtime, onChange }: Props) {
   const typedMode = isTypedRecall(current.kind);
 
   async function grade(correct: boolean, verdict: RecallVerdict | null) {
-    const inDays = nextReviewInDays(current, correct);
-    await answerCard({ repo: runtime.repos.srs, cardId: current.id, correct, today: todayAsDays() });
+    const updated = await answerCard({ repo: runtime.repos.srs, cardId: current.id, correct, today: todayAsDays() });
+    setAnsweredIds((prev) => new Set(prev).add(current.id));
+    const inDays = daysUntilNextReview(updated);
     onChange?.();
     setResults((prev) => [...prev, { cardId: current.id, correct, fromBox: current.box }]);
     void awardActivities([{ kind: "review" }]);

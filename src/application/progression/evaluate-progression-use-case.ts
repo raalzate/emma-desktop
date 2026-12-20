@@ -3,7 +3,7 @@
 import { isCefrLevel, nextLevel } from "@/domain/cefr/cefr-ladder";
 import type { IProfileLevelRepository } from "@/domain/profile/i-profile-level-repository";
 import type { IProgressionRepository } from "@/domain/progression/i-progression-repository";
-import type { ProgressionState } from "@/domain/progression/progression-state";
+import { pendingPromotionFrom, type ProgressionState } from "@/domain/progression/progression-state";
 import { isPass, isPromotionReady } from "@/domain/progression/promotion-policy";
 import type { SessionMetric } from "@/domain/progression/session-metric";
 
@@ -49,16 +49,45 @@ export class EvaluateProgressionUseCase {
     metric: SessionMetric,
   ): Promise<ProgressionResult> {
     const prior = await this.repo.get(userId);
-    const priorStreak = prior ? prior.streak : 0;
-    const [state, promoted] = nextState(
-      userId,
-      currentLevel,
-      priorStreak,
-      isPass(metric, currentLevel),
-    );
+    const recovered = prior ? await this.finishPendingPromotion(prior) : null;
+    const level = recovered?.level ?? currentLevel;
+    const priorStreak = recovered ? recovered.streak : (prior?.streak ?? 0);
+    const [state, promoted] = nextState(userId, level, priorStreak, isPass(metric, currentLevel));
+    if (promoted) await this.promote(state, level);
+    else await this.repo.upsert(state);
+    return {
+      promoted: promoted || recovered !== null,
+      oldLevel: currentLevel,
+      newLevel: state.level,
+      streak: state.streak,
+    };
+  }
+
+  /**
+   * Promueve en orden seguro ante cortes: 1) intención + racha 0 en el repo,
+   * 2) perfil, 3) archivado, 4) se borra la intención. Un corte entre pasos lo
+   * repara `finishPromotion` en la sesión siguiente.
+   */
+  private async promote(state: ProgressionState, oldLevel: string): Promise<void> {
+    await this.repo.upsert({ ...state, pendingFrom: oldLevel });
+    await this.applyPromotion(oldLevel, state.level);
     await this.repo.upsert(state);
-    if (promoted) await this.applyPromotion(currentLevel, state.level);
-    return { promoted, oldLevel: currentLevel, newLevel: state.level, streak: state.streak };
+  }
+
+  /** Al arrancar la app: completa una promoción a medias. True si había una. */
+  async recover(userId: number): Promise<boolean> {
+    const prior = await this.repo.get(userId);
+    return prior !== null && (await this.finishPendingPromotion(prior)) !== null;
+  }
+
+  /** Completa una promoción que quedó a medias (escrituras idempotentes); null si no hay. */
+  private async finishPendingPromotion(prior: ProgressionState): Promise<ProgressionState | null> {
+    const from = pendingPromotionFrom(prior);
+    if (from === null) return null;
+    const done: ProgressionState = { userId: prior.userId, level: prior.level, streak: prior.streak };
+    await this.applyPromotion(from, prior.level);
+    await this.repo.upsert(done);
+    return done;
   }
 
   /** El perfil es la fuente de verdad del nivel; el historial del nivel superado se archiva. */

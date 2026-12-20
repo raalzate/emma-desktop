@@ -104,6 +104,28 @@ describe("sesión de ejercicio", () => {
     expect(again.round).toBe(2);
   });
 
+  it("desde la ronda 2 los fallos siguen apuntando al ítem fuente correcto", () => {
+    let s = startDrill(exercise);
+    for (const answer of ["x", "had been running", "y"]) s = nextItem(submitDraft(s, answer));
+    // Ronda 2: ítems fuente 0 y 2. Falla solo el 2.
+    s = restartWithFailed(s);
+    for (const answer of ["was", "z"]) s = nextItem(submitDraft(s, answer));
+    expect(summarizeDrill(s).failedIndexes).toEqual([2]);
+    // Ronda 3: solo el ítem fuente 2; vuelve a fallar.
+    s = restartWithFailed(s);
+    expect(s.sourceIndexes).toEqual([2]);
+    s = nextItem(submitDraft(s, "w"));
+    expect(summarizeDrill(s).failedIndexes).toEqual([2]);
+  });
+
+  it("restartWithFailed sin fallos no rehace nada (no hay qué repetir)", () => {
+    let s = startDrill(exercise);
+    for (const answer of ["x", "had been running", "y"]) s = nextItem(submitDraft(s, answer));
+    s = restartWithFailed(s);
+    for (const answer of ["was", "broke"]) s = nextItem(submitDraft(s, answer));
+    expect(restartWithFailed(s)).toBe(s);
+  });
+
   it("submit con borrador vacío no hace nada", () => {
     const s = startDrill(exercise);
     expect(submitDraft(s, "  ")).toBe(s);

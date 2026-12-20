@@ -141,10 +141,10 @@ export function summarizeDrill(state: DrillState): DrillSummary {
   };
 }
 
-/** Nueva ronda sólo con los ítems fallados de la anterior. */
+/** Nueva ronda sólo con los ítems fallados de la anterior; sin fallos no hay nada que repetir. */
 export function restartWithFailed(state: DrillState): DrillState {
   const failedRoundIndexes = state.results.filter((r) => r.verdict === "wrong").map((r) => r.index);
-  if (failedRoundIndexes.length === 0) return startDrill(state.exercise, state.round + 1);
+  if (failedRoundIndexes.length === 0) return state;
   const items = failedRoundIndexes.map((i) => state.exercise.items[i]);
   const sourceIndexes = failedRoundIndexes.map((i) => state.sourceIndexes[i]);
   return startDrill({ ...state.exercise, items }, state.round + 1, sourceIndexes);

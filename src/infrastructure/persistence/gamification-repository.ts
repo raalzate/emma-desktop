@@ -3,12 +3,12 @@
  *
  * Mismo patrón que session-metrics-repository.ts: la guarda vive en el dominio
  * (`isXpEvent`) y descarta entradas corruptas en vez de lanzar. El tope evita
- * que el archivo crezca sin límite; a ~50 actividades por día alcanza para más
- * de un año de historial.
+ * que el archivo crezca sin límite: al pasarlo, los eventos viejos se funden
+ * (`compactEvents`) en vez de descartarse, así el XP y los logros no bajan.
  */
 
 import type { IGamificationRepository } from "@/domain/gamification/i-gamification-repository";
-import { isXpEvent, type XpEvent } from "@/domain/gamification/xp-event";
+import { compactEvents, isXpEvent, type XpEvent } from "@/domain/gamification/xp-event";
 import { readOne, writeOne } from "./store-client";
 
 const KEY = "gamification";
@@ -30,7 +30,7 @@ export function createGamificationRepository(): IGamificationRepository {
     load: loadEvents,
     async append(events) {
       const current = await loadEvents();
-      await writeOne<GamificationRecord>(KEY, { events: [...current, ...events].slice(-MAX_STORED_EVENTS) });
+      await writeOne<GamificationRecord>(KEY, { events: [...compactEvents([...current, ...events], MAX_STORED_EVENTS)] });
     },
   };
 }

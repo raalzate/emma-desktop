@@ -2,7 +2,7 @@
 
 import { XP_ACTIVITY_KINDS, type XpActivityKind } from "./xp-rules";
 import { streakFrom } from "./daily-streak";
-import type { XpEvent } from "./xp-event";
+import { eventCount, type XpEvent } from "./xp-event";
 
 export interface GamificationStats {
   totalXp: number;
@@ -25,9 +25,9 @@ export function statsFromEvents(events: readonly XpEvent[], today: number): Gami
   let totalXp = 0;
   let cleanSessions = 0;
   for (const e of events) {
-    counts[e.kind] += 1;
+    counts[e.kind] += eventCount(e);
     totalXp += e.xp;
-    if (e.clean) cleanSessions += 1;
+    if (e.clean) cleanSessions += eventCount(e);
   }
   const streak = streakFrom(
     events.map((e) => e.day),

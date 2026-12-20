@@ -51,14 +51,16 @@ describe("createGamificationRepository", () => {
     expect(await createGamificationRepository().load()).toEqual([]);
   });
 
-  it("conserva sólo los eventos más recientes por encima del tope", async () => {
+  it("por encima del tope compacta sin perder XP ni actividades", async () => {
     const many = Array.from({ length: MAX_STORED_EVENTS }, (_, i) => ({ ...sample, at: i }));
     useFakeApi({ gamification: { default: { events: many } } });
     const repo = createGamificationRepository();
     await repo.append([{ ...sample, at: -1, kind: "lesson", xp: 10 }]);
     const stored = await repo.load();
-    expect(stored).toHaveLength(MAX_STORED_EVENTS);
+    expect(stored.length).toBeLessThanOrEqual(MAX_STORED_EVENTS);
     expect(stored.at(-1)?.kind).toBe("lesson");
+    expect(stored.reduce((sum, e) => sum + e.xp, 0)).toBe(MAX_STORED_EVENTS * sample.xp + 10);
+    expect(stored.reduce((sum, e) => sum + (e.count ?? 1), 0)).toBe(MAX_STORED_EVENTS + 1);
   });
 
   it("fuera de Electron no falla", async () => {

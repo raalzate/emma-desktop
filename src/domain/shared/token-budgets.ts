@@ -18,7 +18,6 @@ export const CHAT_MAX_TOKENS = 160;
 /** Etiqueta del turno del aprendiz (JSON de una línea): LLM juzga, código decide. */
 export const OBSERVE_MAX_TOKENS = 80;
 export const WELCOME_MAX_TOKENS = 150;
-export const COMPREHEND_MAX_TOKENS = 50;
 /** Red de extracción estricta del onboarding: un valor o NONE, nada más. */
 export const STRICT_EXTRACTION_MAX_TOKENS = 20;
 /** Un solo turno de onboarding: mensaje corto + línea DATA final. */

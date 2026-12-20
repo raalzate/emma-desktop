@@ -2,7 +2,7 @@
 
 /**
  * Pantalla de onboarding conversacional. Al montar (con el runtime listo) crea
- * un OnboardingIo respaldado por React y lo pasa a `runtime.runOnboarding`. La
+ * un OnboardingIo respaldado por React y lo pasa a `runtime.runAgenticOnboarding`. La
  * transcripción se pinta arriba (Emma a la izquierda, usuario a la derecha) y el
  * composer queda anclado abajo, deshabilitado mientras Emma "piensa". Al
  * completar, refresca el perfil y navega a la raíz.

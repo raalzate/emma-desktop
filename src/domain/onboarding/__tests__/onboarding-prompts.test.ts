@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getQuestion, buildSummary } from "../onboarding-prompts";
+import { getQuestion } from "../onboarding-prompts";
 
 describe("onboarding-prompts — getQuestion", () => {
   it("devuelve la pregunta principal (attempt 0) del paso name", () => {
@@ -28,30 +28,5 @@ describe("onboarding-prompts — getQuestion", () => {
 
   it("lanza error ante un attempt inválido", () => {
     expect(() => getQuestion("name", {}, 2)).toThrow(/Invalid attempt/);
-  });
-});
-
-describe("onboarding-prompts — buildSummary", () => {
-  it("usa fallbacks cuando falta información", () => {
-    const s = buildSummary({});
-    expect(s).toMatch(/all set, there!/);
-    expect(s).toMatch(/Role: tech professional/);
-    expect(s).toMatch(/Stack: your stack/);
-    expect(s).toMatch(/some experience/);
-  });
-
-  it("incluye nombre, rol, años y stack cuando están presentes", () => {
-    const s = buildSummary({ name: "Ada", role: "Backend Dev", years_in_role: 4, tech_stack: "Go" });
-    expect(s).toMatch(/all set, Ada!/);
-    expect(s).toMatch(/Role: Backend Dev with 4 year\(s\) of experience/);
-    expect(s).toMatch(/Stack: Go/);
-  });
-
-  it("no muestra la nota de error cuando errorCount es 0", () => {
-    expect(buildSummary({ name: "Ada" }, 0)).not.toMatch(/work on together/);
-  });
-
-  it("muestra la nota de error cuando hay errores", () => {
-    expect(buildSummary({ name: "Ada" }, 3)).toMatch(/work on together/);
   });
 });

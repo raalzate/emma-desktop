@@ -29,10 +29,12 @@ function bestRun(sorted: readonly number[]): number {
 }
 
 export function streakFrom(activeDays: readonly number[], today: number): DailyStreak {
-  // Un día futuro (reloj adelantado o editado) no cuenta.
+  // Un día futuro (reloj adelantado o editado) no cuenta para la racha actual.
   const days = new Set(activeDays.filter((d) => d <= today));
   const activeToday = days.has(today);
   const current = runEndingAt(days, activeToday ? today : today - 1);
-  const best = bestRun([...days].sort((a, b) => a - b));
+  // La mejor sí cuenta todo lo registrado: si el reloj retrocede, un logro de
+  // racha ya ganado no puede revocarse (ni celebrarse otra vez al volver).
+  const best = bestRun([...new Set(activeDays)].sort((a, b) => a - b));
   return { current, best, activeToday };
 }

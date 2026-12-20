@@ -151,7 +151,7 @@ describe("repaso SRS", () => {
   it("recuerdo activo: escribe y comprueba con checkRecall; muestra caja y próximo repaso", () => {
     expect(src).toContain("checkRecall");
     expect(src).toContain("isTypedRecall");
-    expect(src).toContain("nextReviewInDays");
+    expect(src).toContain("daysUntilNextReview");
     expect(src).toContain("summarizeReview");
     expect(src).toContain("Check");
   });
@@ -169,8 +169,10 @@ describe("repaso SRS", () => {
     // Se acepta escribir sólo las palabras que faltan.
     expect(src).toContain("recallTarget(current, typed)");
     expect(src).toContain("Type the missing words");
-    // Las tarjetas que nacieron de una reformulación no se repasan.
-    expect(src).toContain("text.filter(isTeachableCard)");
+    // Las tarjetas que nacieron de una reformulación no se repasan: las descarta
+    // el caso de uso antes del tope (review-session-use-case.test.ts lo fija).
+    const useCase = fs.readFileSync(path.join(process.cwd(), "src/application/srs/review-session-use-case.ts"), "utf8");
+    expect(useCase).toContain(".filter(isTeachableCard)");
   });
 });
 
