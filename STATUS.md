@@ -4,13 +4,13 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-19 (macOS local, rama `release/0.14.1` sobre `main` en `a7ceddd`; 3 188 pruebas)
+- **Fecha del último gate completo:** 2026-12-19 (macOS local, rama `release/0.14.2` sobre `main` en `dae1f69`; 3 206 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
-- **v0.14.1 en preparación** (#412, #413): reconocimiento de voz con acento hispano. v0.14.0
-  publicada el 2026-12-16 (actualización desde la app, DeepSeek y OpenRouter, «Ask EMMA»,
-  sello de privacidad y estilo por nivel).
+- **v0.14.2 en preparación** (#415, #416): 13 defectos hallados con verificación formal
+  (TLA-ts, 7 modelos en `models/`, todos con código 0) corregidos con TDD. v0.14.1 publicada
+  el 2026-12-19 (voz con acento hispano).
 - **Estilo por nivel (2026-12-14, #397, #398 y #400):** batería promptfoo con 3 corridas por caso
   (escena Sonnet, juez Opus): A1 25/27, A2 28/30, B1 29/30, B2 30/30 (primera medición de B1 y
   B2). Banco con Gemma local, store aislado, modo dev: 48/48 (A1), 48/48 (A2), 54/54 (B1) y
