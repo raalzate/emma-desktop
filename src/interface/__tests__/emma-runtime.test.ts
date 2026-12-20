@@ -95,3 +95,26 @@ describe("createEmmaRuntime", () => {
     });
   });
 });
+
+describe("createEmmaRuntime — promoción a medias", () => {
+  it("al arrancar completa una promoción que quedó pendiente (perfil + archivado)", async () => {
+    const { repos } = fakeRepos();
+    const levels: string[] = [];
+    let saved: unknown = { userId: 1, level: "A2", streak: 0, pendingFrom: "A1" };
+    const withProgression = {
+      ...repos,
+      progression: { get: async () => saved, upsert: async (s: unknown) => void (saved = s) },
+      profileLevel: { setEnglishLevel: async (l: string) => void levels.push(l) },
+      chatHistory: { list: async () => [], save: async () => {} },
+    } as unknown as Repositories;
+    await createEmmaRuntime({ llm: async () => "", repos: withProgression });
+    expect(levels).toEqual(["A2"]);
+    expect(saved).toEqual({ userId: 1, level: "A2", streak: 0 });
+  });
+
+  it("si la recuperación falla, el runtime arranca igual", async () => {
+    const { repos } = fakeRepos();
+    await expect(createEmmaRuntime({ llm: async () => "", repos })).resolves.toBeDefined();
+  });
+});
+

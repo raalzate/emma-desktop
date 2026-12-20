@@ -53,7 +53,6 @@ import {
   type SceneContract,
 } from "@/application/scene/create-scene-contract-use-case";
 import { buildImmersiveBriefing } from "@/application/scene/build-scene-briefing-use-case";
-import { OnboardingStateEngine } from "@/application/onboarding/onboarding-state-engine-use-case";
 import { runAgenticOnboarding } from "@/application/onboarding/agentic-onboarding-use-case";
 import type { OnboardingIo } from "@/domain/onboarding/i-onboarding-repository";
 import { createLlmGenerate } from "@/lib/ai/llm-adapter";
@@ -159,8 +158,6 @@ export interface EmmaRuntime {
    * inmersión y feedback.
    */
   tutorContext(scenarioType?: string): Promise<GetTutorContextResult>;
-  onboardingEngine(): OnboardingStateEngine;
-  runOnboarding(io: OnboardingIo): ReturnType<OnboardingStateEngine["run"]>;
   /** Onboarding inteligente ReAct: la IA conversa hasta capturar el contexto. */
   runAgenticOnboarding(
     io: OnboardingIo,
@@ -179,6 +176,9 @@ export async function createEmmaRuntime(deps: EmmaRuntimeDeps = {}): Promise<Emm
     new ArchiveHistoryOnLevelUpUseCase(repos.chatHistory, () => new Date().toISOString()),
     () => new Date().toISOString(),
   );
+  // Una promoción cortada a mitad (app cerrada) se completa antes de que la UI
+  // lea el perfil; si falla, la próxima sesión vuelve a intentarlo.
+  await evaluate.recover(USER_ID).catch(() => false);
   const record = new RecordSessionErrorsUseCase(repos.errorStats);
   const buildPathway = new BuildPathwayUseCase(repos.pathway);
   const roadmap = new BuildRoadmapUseCase(buildPathway);
@@ -325,8 +325,6 @@ export async function createEmmaRuntime(deps: EmmaRuntimeDeps = {}): Promise<Emm
         .catch(() => undefined);
       return recommend.execute(USER_ID, level, currentWeek);
     },
-    onboardingEngine: () => new OnboardingStateEngine({ repo: repos.profile, llm }),
-    runOnboarding: (io) => new OnboardingStateEngine({ repo: repos.profile, llm }).run(io),
     runAgenticOnboarding: (io, onProgress) =>
       runAgenticOnboarding({ llm, io, repo: repos.profile, onProgress }),
   };
