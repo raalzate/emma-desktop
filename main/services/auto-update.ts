@@ -36,6 +36,12 @@ import {
   releaseAssetUrl,
 } from '../../src/domain/updates/mac-install';
 import { lastCheckOf, parseUpdatePrefs, type UpdatePrefs } from '../../src/domain/updates/update-prefs';
+import {
+  canStartCheck,
+  canStartDownload,
+  shouldRunStartupCheck,
+  type UpdateWork,
+} from '../../src/domain/updates/update-guards';
 import { downloadVerified } from './update-download';
 
 export type { UpdateStatus };
@@ -57,8 +63,12 @@ const installMethod = () => resolveInstallMethod({ platform: process.platform as
 let lastStatus: UpdateStatus | null = null;
 /** Lo último que ofreció el feed: de ahí sale el instalador que se baja en macOS. */
 let offered: { version: string; files: unknown } | null = null;
-/** Descarga en curso: pulsar dos veces no lanza dos descargas. */
-let downloading = false;
+/**
+ * Trabajo en curso: descargar o recambiar la app. Dura hasta que la app se
+ * cierra o el instalador queda en Descargas; mientras tanto no empieza ni otra
+ * descarga ni una búsqueda (tampoco la del arranque).
+ */
+let work: UpdateWork = 'idle';
 
 /** El último estado emitido, para la vista que se monta tarde. */
 export function lastUpdateStatus(): UpdateStatus | null {
@@ -122,19 +132,20 @@ function wireUpdater(): void {
     broadcast({ state: 'downloading', percent: Math.round(p.percent) });
   });
   autoUpdater.on('update-downloaded', (info) => {
-    downloading = false;
+    work = 'installing';
     // Bajó: se aplica ya. Si el reinicio no arranca queda «lista» y la tarjeta
     // ofrece reiniciar a mano.
     broadcast({ state: 'installing', version: info.version });
     try {
       autoUpdater.quitAndInstall(false, true);
     } catch {
+      work = 'idle';
       broadcast({ state: 'ready', version: info.version });
     }
   });
   autoUpdater.on('error', (err) => {
     // Sin red, feed caído, release sin latest.yml: aviso discreto y a seguir.
-    downloading = false;
+    work = 'idle';
     broadcast({ state: 'error', reason: reasonOf(err, 'The update failed.') });
   });
 }
@@ -146,7 +157,7 @@ export async function checkForUpdates(): Promise<void> {
     broadcast({ state: 'none', version: current });
     return;
   }
-  if (downloading) return; // una descarga en curso no se pisa con otra búsqueda
+  if (!canStartCheck(work)) return; // descargar o recambiar no se tapa con otra búsqueda
   wireUpdater();
   broadcast({ state: 'checking' });
   try {
@@ -171,18 +182,18 @@ export async function checkForUpdates(): Promise<void> {
 
 /** El usuario pulsó «Update»: descarga y aplica según la plataforma. */
 export async function downloadUpdate(): Promise<void> {
-  if (!app.isPackaged || downloading) return;
+  if (!app.isPackaged || !canStartDownload(work)) return;
   const method = installMethod();
   if (method === 'manual') return openDownloadPage();
   if (method === 'bundle-swap') return downloadMacInstaller();
   wireUpdater();
-  downloading = true;
+  work = 'downloading';
   broadcast({ state: 'downloading', percent: 0 });
   try {
     // El evento `update-downloaded` instala y relanza.
     await autoUpdater.downloadUpdate();
   } catch (err) {
-    downloading = false;
+    work = 'idle';
     broadcast({ state: 'error', reason: reasonOf(err, 'Could not download the update.') });
   }
 }
@@ -199,7 +210,7 @@ async function downloadMacInstaller(): Promise<void> {
     return openDownloadPage();
   }
   const dest = path.join(app.getPath('downloads'), file.url);
-  downloading = true;
+  work = 'downloading';
   broadcast({ state: 'downloading', percent: 0 });
   try {
     let lastPercent = 0;
@@ -216,11 +227,13 @@ async function downloadMacInstaller(): Promise<void> {
       },
     });
   } catch (err) {
-    downloading = false;
+    work = 'idle';
     broadcast({ state: 'error', reason: reasonOf(err, 'Could not download the installer.') });
     return;
   }
-  downloading = false;
+  // El recambio sigue siendo trabajo en curso: termina al cerrar la app o al
+  // dejar el instalador en Descargas.
+  work = 'installing';
   await installDmg(dest, version);
 }
 
@@ -247,6 +260,7 @@ function run(cmd: string, args: string[]): Promise<void> {
 async function installDmg(dmg: string, version: string): Promise<void> {
   const target = macBundlePath(app.getPath('exe'));
   const leaveInDownloads = async () => {
+    work = 'idle';
     broadcast({ state: 'downloaded', version, path: dmg });
     await shell.openPath(dmg);
   };
@@ -306,8 +320,10 @@ export function currentVersion(): string {
 
 /** Chequeo de arranque, diferido y tolerante a fallo. Llamar en whenReady. */
 export function scheduleStartupCheck(): void {
-  if (!app.isPackaged || !getUpdatePrefs().autoCheck) return;
+  if (!shouldRunStartupCheck({ packaged: app.isPackaged, autoCheck: getUpdatePrefs().autoCheck })) return;
   setTimeout(() => {
+    // Se relee al disparar: apagarla en estos segundos cancela la búsqueda.
+    if (!shouldRunStartupCheck({ packaged: app.isPackaged, autoCheck: getUpdatePrefs().autoCheck })) return;
     void checkForUpdates();
   }, STARTUP_CHECK_DELAY_MS);
 }
