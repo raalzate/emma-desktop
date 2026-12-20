@@ -4,7 +4,7 @@ Lo imprime el hook `SessionStart`. Sirve para no releer el repo entero para resp
 "¿esto anda?". Se actualiza cuando cambia el veredicto, no en cada commit. **Sólo va lo
 verificado con un comando**; lo que se supone va en "deuda conocida".
 
-- **Fecha del último gate completo:** 2026-12-19 (macOS local, rama `release/0.14.2` sobre `main` en `dae1f69`; 3 206 pruebas)
+- **Fecha del último gate completo:** 2026-12-20 (macOS local, rama `release/0.14.2` sobre `main` en `dae1f69`; 3 206 pruebas)
 - **Rama:** `main`
 - **Veredicto:** VERDE (`pnpm gate`)
 - **Forja:** https://github.com/raalzate/emma-desktop — `main` protegida (PR + check `gate`, aplica a admins)
