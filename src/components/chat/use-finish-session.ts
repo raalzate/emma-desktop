@@ -6,6 +6,7 @@
  * pasado. Devuelve el reporte + un veredicto legible con el próximo escenario.
  */
 
+import { runClosing } from "@/components/chat/closing-run";
 import { useState } from "react";
 import type { EmmaRuntime } from "@/interface/emma-runtime";
 import { levelLabel, type CefrLevel } from "@/domain/cefr/cefr-ladder";
@@ -42,6 +43,8 @@ interface Args {
   errorsSettled?: () => Promise<SilentError[]>;
   /** El cierre empezó: la sesión deja de aceptar turnos. */
   onStart?: () => void;
+  /** La lección no se pudo generar: el cierre se deshace. */
+  onAbort?: () => void;
 }
 
 export interface FinishOutcome {
@@ -94,9 +97,18 @@ export function useFinishSession(a: Args) {
   const [outcome, setOutcome] = useState<FinishOutcome | null>(null);
   const [running, setRunning] = useState(false);
 
-  const finish = async () => {
-    a.onStart?.();
-    setRunning(true);
+  const finish = () =>
+    runClosing({
+      onStart: () => {
+        a.onStart?.();
+        setRunning(true);
+      },
+      onAbort: () => a.onAbort?.(),
+      onDone: () => setRunning(false),
+      work: () => generate(),
+    });
+
+  const generate = async () => {
     const errors = a.errorsSettled ? await a.errorsSettled() : a.errors;
     const metric = { turns: a.turns, errors: errors.length };
     await a.clipsSettled?.();
@@ -123,7 +135,6 @@ export function useFinishSession(a: Args) {
       xp: award ? { total: award.xp, lines: award.lines } : null,
       phrases: phrasesOfSession({ ...a, errors }),
     });
-    setRunning(false);
   };
 
   return { outcome, running, finish, reset: () => setOutcome(null) };

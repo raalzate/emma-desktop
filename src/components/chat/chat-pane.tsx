@@ -92,6 +92,7 @@ export function ChatPane({
     onClipSaved,
     errorsSettled: s.errorsSettled,
     onFinishStart: s.beginClosing,
+    onFinishAbort: s.endClosing,
   });
 
   // Etiqueta del cierre: revisar lo guardado no cuesta una generación nueva.
