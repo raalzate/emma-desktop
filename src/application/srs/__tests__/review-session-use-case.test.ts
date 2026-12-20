@@ -47,6 +47,22 @@ describe("startReviewSession", () => {
     expect(result).toHaveLength(15);
   });
 
+  it("descarta las reformulaciones ANTES de cortar al límite: no ocupan cupo", async () => {
+    // Traza del modelo TLA-ts: con el tope lleno de reformulaciones en caja 1,
+    // la tarjeta que sí enseña nunca llegaba a la cola.
+    const rephrase = (id: string) =>
+      card({ id, front: 'Corrige esta frase: "I finished the issues"', back: "I finished the tasks." });
+    const teachable = card({
+      id: "teach",
+      front: 'Corrige esta frase: "i am working about new features"',
+      back: "I am working on new features",
+    });
+    const repo = createFakeRepo([rephrase("r1"), rephrase("r2"), teachable]);
+
+    const result = await startReviewSession({ repo, today: 1, limit: 2 });
+    expect(result.map((c) => c.id)).toEqual(["teach"]);
+  });
+
   it("respeta un límite personalizado", async () => {
     const many = Array.from({ length: 5 }, (_, i) => card({ id: `c${i}`, box: 1, lastReviewedDay: 0 }));
     const repo = createFakeRepo(many);

@@ -35,19 +35,35 @@ export type ModeCounts = Record<ReviewMode, number>;
 /**
  * Cuántas tarjetas vencidas hay por modo, sin el tope de la sesión: usa la misma
  * regla de vencimiento, el mismo filtro de modo y el mismo descarte de
- * reformulaciones que la sesión, para que el selector diga la verdad.
+ * reformulaciones que la sesión, para que el selector diga la verdad. Las
+ * tarjetas ya respondidas en la sesión (`answeredIds`) no se cuentan: ya no
+ * vuelven hoy, aunque la foto de tarjetas que tiene la pantalla sea la de al abrir.
  */
 export function countDueByMode(
   cards: readonly SrsCard[],
   today: number,
   clipsAvailable?: ReadonlySet<string>,
+  answeredIds: ReadonlySet<string> = new Set(),
 ): ModeCounts {
-  const due = (dueCards(cards, today) as SrsCard[]).filter(isTeachableCard);
+  const due = (dueCards(cards, today) as SrsCard[]).filter((c) => isTeachableCard(c) && !answeredIds.has(c.id));
   return {
     text: filterByMode(due, "text", clipsAvailable).length,
     audio: filterByMode(due, "audio", clipsAvailable).length,
     mixed: due.length,
   };
+}
+
+/**
+ * Cola de un modo al cambiar a él: sin las tarjetas ya respondidas en la
+ * sesión. Las tres colas se cargan juntas al abrir, así que la copia de otro
+ * modo no sabe que esa tarjeta ya se repasó hoy.
+ */
+export function poolForMode<T extends Pick<SrsCard, "id">>(
+  pools: Record<ReviewMode, readonly T[]>,
+  mode: ReviewMode,
+  answeredIds: ReadonlySet<string>,
+): T[] {
+  return pools[mode].filter((c) => !answeredIds.has(c.id));
 }
 
 /** Modo con el que abre el repaso: texto, salvo que sólo haya audio vencido. */

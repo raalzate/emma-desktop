@@ -7,6 +7,7 @@
 import { dueCards, reviewCard } from "@/domain/srs/leitner";
 import type { SrsCard } from "@/domain/srs/srs-card";
 import { filterByMode, type ReviewMode } from "@/domain/srs/review-mode";
+import { isTeachableCard } from "@/domain/srs/recall-check";
 import type { ISrsRepository } from "@/domain/srs/i-srs-repository";
 
 /** Límite diario de tarjetas por sesión, según el libro (new/day = 15). */
@@ -14,8 +15,9 @@ const DEFAULT_SESSION_LIMIT = 15;
 
 /**
  * Carga las tarjetas vencidas del repo, las ordena por caja ascendente
- * (las más frágiles primero) y corta al límite indicado. El modo filtra antes
- * de cortar; por defecto `text` (sin dictados) reproduce el comportamiento previo.
+ * (las más frágiles primero) y corta al límite indicado. El modo y el descarte
+ * de reformulaciones filtran antes de cortar: una tarjeta que no enseña nada no
+ * ocupa cupo. Por defecto `text` (sin dictados) reproduce el comportamiento previo.
  */
 export async function startReviewSession({
   repo,
@@ -32,7 +34,7 @@ export async function startReviewSession({
   clipsAvailable?: ReadonlySet<string>;
 }): Promise<SrsCard[]> {
   const cards = await repo.loadCards();
-  const due = filterByMode(dueCards(cards, today) as SrsCard[], mode, clipsAvailable);
+  const due = filterByMode(dueCards(cards, today) as SrsCard[], mode, clipsAvailable).filter(isTeachableCard);
   const sorted = [...due].sort((a, b) => a.box - b.box);
   return sorted.slice(0, limit);
 }

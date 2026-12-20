@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkRecall, nextReviewInDays, summarizeReview, isTypedRecall } from "../recall-check";
+import { checkRecall, summarizeReview, isTypedRecall } from "../recall-check";
 import type { SrsCard } from "../srs-card";
 
 const card: SrsCard = {
@@ -38,18 +38,6 @@ describe("isTypedRecall", () => {
     expect(isTypedRecall("chunk-cloze")).toBe(true);
     expect(isTypedRecall("minimal-pair")).toBe(false);
     expect(isTypedRecall("word-stress")).toBe(false);
-  });
-});
-
-describe("nextReviewInDays", () => {
-  it("acertar en caja 2 lleva a caja 3: 4 días", () => {
-    expect(nextReviewInDays(card, true)).toBe(4);
-  });
-  it("fallar vuelve a caja 1: mañana", () => {
-    expect(nextReviewInDays(card, false)).toBe(1);
-  });
-  it("en caja 5 acertar se queda en 16 días", () => {
-    expect(nextReviewInDays({ ...card, box: 5 }, true)).toBe(16);
   });
 });
 

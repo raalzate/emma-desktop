@@ -8,7 +8,7 @@ import { normalizeAnswer } from "@/domain/exercises/evaluate-exercise";
 import { editDistance } from "@/domain/exercises/answer-diagnosis";
 import { isActionableCorrection, isRephrase, isTrivialCorrection } from "@/domain/chat/silent-error";
 import { classifyError } from "@/domain/chat/error-taxonomy";
-import { BOX_INTERVALS_DAYS, reviewCard, type LeitnerBox } from "./leitner";
+import { BOX_INTERVALS_DAYS, type LeitnerBox } from "./leitner";
 import {
   AUDIO_RECALL_FRONT,
   LEGACY_PRODUCTION_PREFIXES,
@@ -238,9 +238,13 @@ export function wordDiff(expected: string, given: string): WordVerdict[] {
   }));
 }
 
-export function nextReviewInDays(card: Pick<SrsCard, "box" | "id" | "lastReviewedDay">, correct: boolean): number {
-  const next = reviewCard(card, correct, card.lastReviewedDay);
-  return BOX_INTERVALS_DAYS[next.box as LeitnerBox];
+/**
+ * Días hasta que vuelve una tarjeta YA guardada tras responderla. Se calcula
+ * sobre la tarjeta que devolvió el repositorio, no sobre la copia de la cola,
+ * que puede estar desfasada si se respondió en otro modo de la misma sesión.
+ */
+export function daysUntilNextReview(updated: Pick<SrsCard, "box">): number {
+  return BOX_INTERVALS_DAYS[updated.box as LeitnerBox];
 }
 
 export interface ReviewResult {
