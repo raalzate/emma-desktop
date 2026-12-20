@@ -83,6 +83,8 @@ interface Args {
   errorsSettled?: () => Promise<SilentError[]>;
   /** El cierre empezó: la sesión deja de aceptar turnos. */
   onFinishStart?: () => void;
+  /** La lección no se pudo generar: el composer vuelve. */
+  onFinishAbort?: () => void;
 }
 
 /** Reto de la unidad de la escena; tolerante a fallo: sin reto, sin draft de reto. */
@@ -118,6 +120,7 @@ export function useEndSession(a: Args) {
     narrative: a.narrative,
     errorsSettled: a.errorsSettled,
     onStart: a.onFinishStart,
+    onAbort: a.onFinishAbort,
   });
   const [open, setOpen] = useState(false);
   // La lección se guarda UNA vez: el efecto corre en cada render con outcome.

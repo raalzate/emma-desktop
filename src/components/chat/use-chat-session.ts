@@ -183,6 +183,10 @@ export function useChatSession(d: Deps) {
     closingRef.current = true;
     setClosing(true);
   }, []);
+  const endClosing = useCallback(() => {
+    closingRef.current = false;
+    setClosing(false);
+  }, []);
   // Errores de la sesión, con los chequeos gramaticales aún en cola: el cierre
   // los espera para que la lección cuente también los del último turno.
   const grammarLedger = useRef(createGrammarLedger());
@@ -575,7 +579,7 @@ export function useChatSession(d: Deps) {
     // Todos los errores, esperando la gramática aún en cola (los lee el cierre).
     errorsSettled: grammarLedger.current.settled,
     // Cierre en curso: el composer se oculta y `send` no acepta turnos.
-    closing, beginClosing,
+    closing, beginClosing, endClosing,
     // ¿Este turno se habla? La regla es del dominio; el composer sólo obedece.
     voiceRequirement: requiresVoice({
       turn: turnCount + 1,
