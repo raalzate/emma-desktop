@@ -1,16 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES, buildErrorNote } from "../onboarding-prompts-data";
-
-describe("onboarding-prompts-data — buildErrorNote", () => {
-  it("no genera nota cuando no hay errores", () => {
-    expect(buildErrorNote(0)).toBe("");
-    expect(buildErrorNote(-1)).toBe("");
-  });
-
-  it("genera una nota alentadora cuando hay al menos un error", () => {
-    expect(buildErrorNote(1)).toMatch(/work on together/);
-  });
-});
+import { TEMPLATES } from "../onboarding-prompts-data";
 
 describe("onboarding-prompts-data — TEMPLATES", () => {
   it("expone par [primaria, reintento] para cada paso conocido", () => {

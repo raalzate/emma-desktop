@@ -29,11 +29,6 @@ function skillsQuestion(ctx: QuestionContext): string {
   return `Love it, ${name}! What technical skills do you consider your strongest as a ${role}?`;
 }
 
-export function buildErrorNote(errorCount: number): string {
-  if (errorCount <= 0) return "";
-  return "\n💬 I noticed a few things we can work on together — that's exactly what I'm here for!\n";
-}
-
 export const TEMPLATES: Record<string, TemplatePair> = {
   name: [
     () =>
