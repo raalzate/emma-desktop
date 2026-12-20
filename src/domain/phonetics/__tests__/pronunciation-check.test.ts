@@ -74,3 +74,24 @@ describe("isIntelligible", () => {
     expect(isIntelligible(0)).toBe(false);
   });
 });
+
+describe("checkPronunciation: lo que suena igual cuenta como dicho", () => {
+  it("un homófono no es error de pronunciación: «steal» bien dicho, Whisper escribe «steel»", () => {
+    const res = checkPronunciation("steal", "Steel.");
+    expect(res.score).toBe(1);
+    expect(res.verdicts).toEqual([{ expected: "steal", heard: "steel", ok: true }]);
+  });
+
+  it("vale en ambos sentidos y en frase: «our» por «hour», «seen» por «scene»", () => {
+    expect(checkPronunciation("one hour", "one our").score).toBe(1);
+    expect(checkPronunciation("the scene", "the seen").score).toBe(1);
+  });
+
+  it("los pares mínimos siguen siendo distintos: «live» no es «leave»", () => {
+    expect(checkPronunciation("live", "leave").score).toBe(0);
+  });
+
+  it("el apóstrofo tipográfico de Whisper no rompe la comparación", () => {
+    expect(checkPronunciation("It's stuck", "It’s stuck.").score).toBe(1);
+  });
+});
